@@ -1,0 +1,245 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+
+class FakeRecognition {
+  static instances: FakeRecognition[] = [];
+  static failOnStart = false;
+
+  continuous = false;
+  interimResults = false;
+  lang = "";
+  onresult: ((event: unknown) => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
+  onend: (() => void) | null = null;
+  stop = vi.fn();
+  abort = vi.fn();
+
+  constructor() {
+    FakeRecognition.instances.push(this);
+  }
+
+  start() {
+    if (FakeRecognition.failOnStart) throw new Error("InvalidStateError");
+  }
+
+  emit(results: { text: string; isFinal: boolean }[], resultIndex = 0) {
+    act(() =>
+      this.onresult?.({
+        resultIndex,
+        results: results.map((r) => ({ 0: { transcript: r.text }, isFinal: r.isFinal })),
+      }),
+    );
+  }
+
+  fail(error: string) {
+    act(() => this.onerror?.({ error }));
+  }
+
+  end() {
+    act(() => this.onend?.());
+  }
+}
+
+const latest = () => FakeRecognition.instances.at(-1)!;
+const startButton = () => screen.getByRole("button", { name: "Start listening" });
+const stopButton = () => screen.getByRole("button", { name: "Stop listening" });
+const passRestartDelay = () => act(() => vi.advanceTimersByTime(1000));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  FakeRecognition.instances = [];
+  FakeRecognition.failOnStart = false;
+  localStorage.clear();
+  vi.stubGlobal("SpeechRecognition", FakeRecognition);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("transcribing", () => {
+  it("configures continuous recognition with interim results", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    expect(latest().continuous).toBe(true);
+    expect(latest().interimResults).toBe(true);
+    expect(latest().lang).toBe("en-US");
+    expect(screen.getByRole("status").textContent).toContain("Listening");
+  });
+
+  it("announces final text but not interim text", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().emit([
+      { text: "the slope is two", isFinal: true },
+      { text: "and the inter", isFinal: false },
+    ]);
+
+    const log = screen.getByRole("log");
+    expect(log.getAttribute("aria-live")).toBe("polite");
+    expect(log.textContent).toContain("the slope is two");
+    expect(log.textContent).not.toContain("and the inter");
+    expect(screen.getByText("and the inter").getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("clears the transcript", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().emit([{ text: "hello", isFinal: true }]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByText("hello")).toBeNull();
+  });
+});
+
+describe("restarting", () => {
+  it("starts a new session when the browser ends one", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().emit([{ text: "before", isFinal: true }]);
+    latest().end();
+    passRestartDelay();
+
+    expect(FakeRecognition.instances).toHaveLength(2);
+    latest().emit([{ text: "after", isFinal: true }]);
+    expect(screen.getByRole("log").textContent).toContain("before");
+    expect(screen.getByRole("log").textContent).toContain("after");
+    expect(screen.getByRole("status").textContent).toContain("Listening");
+  });
+
+  it("does not restart after the user stops", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    fireEvent.click(stopButton());
+    expect(latest().stop).toHaveBeenCalled();
+    latest().end();
+    passRestartDelay();
+
+    expect(FakeRecognition.instances).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toContain("Stopped");
+  });
+
+  it("cancels a pending restart when the user stops", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().end();
+    fireEvent.click(stopButton());
+    passRestartDelay();
+    expect(FakeRecognition.instances).toHaveLength(1);
+  });
+
+  it("reuses the winding-down session when restarted quickly", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    fireEvent.click(stopButton());
+    fireEvent.click(startButton());
+    expect(FakeRecognition.instances).toHaveLength(1);
+
+    latest().end();
+    passRestartDelay();
+    expect(FakeRecognition.instances).toHaveLength(2);
+  });
+
+  it("keeps words that were never finalized when a session ends", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().emit([{ text: "cut off", isFinal: false }]);
+    latest().end();
+    expect(screen.getByRole("log").textContent).toContain("cut off");
+  });
+
+  it("gives up and says so when sessions keep ending immediately", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    for (let i = 0; i < 5; i++) {
+      latest().end();
+      passRestartDelay();
+    }
+    expect(FakeRecognition.instances).toHaveLength(5);
+    expect(screen.getByRole("alert").textContent).toContain("stopped unexpectedly");
+    expect(screen.getByRole("status").textContent).toContain("Stopped");
+  });
+});
+
+describe("errors", () => {
+  it("keeps listening through no-speech", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().fail("no-speech");
+    latest().end();
+    passRestartDelay();
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(FakeRecognition.instances).toHaveLength(2);
+  });
+
+  it.each([
+    ["not-allowed", "denied"],
+    ["audio-capture", "No microphone"],
+    ["network", "internet"],
+  ])("stops and explains %s", (code, message) => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().fail(code);
+    latest().end();
+    passRestartDelay();
+
+    expect(screen.getByRole("alert").textContent).toContain(message);
+    expect(screen.getByRole("status").textContent).toContain("Stopped");
+    expect(FakeRecognition.instances).toHaveLength(1);
+  });
+
+  it("clears the error when starting again", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().fail("not-allowed");
+    latest().end();
+    fireEvent.click(startButton());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reports a failure to start", () => {
+    FakeRecognition.failOnStart = true;
+    render(<App />);
+    fireEvent.click(startButton());
+    expect(screen.getByRole("alert").textContent).toContain("stopped unexpectedly");
+    expect(screen.getByRole("status").textContent).toContain("Stopped");
+  });
+
+  it("points unsupported browsers to Chrome or Edge", () => {
+    vi.stubGlobal("SpeechRecognition", undefined);
+    vi.stubGlobal("webkitSpeechRecognition", undefined);
+    render(<App />);
+    expect(screen.getByRole("alert").textContent).toContain("Chrome or Edge");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("uses the webkit-prefixed constructor", () => {
+    vi.stubGlobal("SpeechRecognition", undefined);
+    vi.stubGlobal("webkitSpeechRecognition", FakeRecognition);
+    render(<App />);
+    fireEvent.click(startButton());
+    expect(FakeRecognition.instances).toHaveLength(1);
+  });
+});
+
+describe("text size", () => {
+  it("persists changes across visits", () => {
+    const { unmount } = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Larger text" }));
+    expect(screen.getByText("225%")).toBeTruthy();
+    unmount();
+
+    render(<App />);
+    expect(screen.getByText("225%")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Transcript" }).style.fontSize).toBe("225%");
+  });
+
+  it("ignores an invalid saved value", () => {
+    localStorage.setItem("transcript-text-size", "9000");
+    render(<App />);
+    expect(screen.getByText("200%")).toBeTruthy();
+  });
+});

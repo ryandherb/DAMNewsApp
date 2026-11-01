@@ -1,2 +1,44 @@
 # DAMNewsApp
 The Convergent TX DAM news app for fall 2026
+
+## Lecture transcription demo
+
+Visually impaired students, especially at the back of a classroom, can miss what a lecturer shows visually: graphs, diagrams, equations. The long-term goal is an app that turns lecture speech into those visuals ("sound-to-graph").
+
+This demo is the first slice: **live voice transcription** in large, high-contrast text. It doesn't generate any visuals yet.
+
+### Run it
+
+```sh
+npm install
+npm run dev
+```
+
+Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening**, and allow the microphone.
+
+| Command         | What it does                   |
+| --------------- | ------------------------------ |
+| `npm run dev`   | Starts the local dev server    |
+| `npm test`      | Runs the tests                 |
+| `npm run build` | Type-checks and builds `dist/` |
+
+### Accessibility
+
+- Text size control, remembered between visits
+- Light and dark themes that follow the system setting
+- Screen readers announce finished text only, not words still being revised
+- All controls work from the keyboard
+- Auto-scroll follows the newest text and pauses when you scroll up; scroll back to the bottom to resume
+
+### Known limits
+
+- **Privacy and internet:** this uses the browser's Web Speech API. Chrome sends audio to Google for recognition, so it needs a connection and isn't private.
+- **Browsers:** best in desktop Chrome or Edge. Other browsers may show a "not supported" message.
+- **Secure pages only:** the microphone works only on `localhost` or HTTPS, so opening the built file directly won't work.
+- **Mic distance:** accuracy drops with distance from the speaker, and a laptop mic at the back of a lecture hall will do noticeably worse than one nearby. Demo close to the speaker or with an external mic. The real product's core scenario depends on this, so test any later speech engine against it.
+
+### Code layout
+
+- `src/transcript.ts`: pure logic that merges recognition results into timestamped segments
+- `src/useSpeechRecognition.ts`: wraps the browser API, including auto-restart when Chrome ends a session
+- `src/App.tsx`: the UI
