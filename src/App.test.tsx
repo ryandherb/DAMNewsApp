@@ -94,6 +94,53 @@ describe("transcribing", () => {
   });
 });
 
+describe("highlighting", () => {
+  const marks = () => Array.from(screen.getByRole("log").querySelectorAll("mark"));
+
+  it("marks formulas and terms in final text without changing the text", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().emit([
+      { text: "remember F equals m a", isFinal: true },
+      { text: "this is called inertia", isFinal: true },
+    ]);
+
+    expect(marks().map((m) => [m.dataset.kind, m.textContent])).toEqual([
+      ["formula", "F equals m a"],
+      ["term", "inertia"],
+    ]);
+    expect(screen.getByRole("log").textContent).toBe("remember F equals m athis is called inertia");
+  });
+
+  it("holds back a phrase at the tail of interim text", () => {
+    render(<App />);
+    fireEvent.click(startButton());
+    latest().emit([{ text: "so F equals m a", isFinal: false }]);
+    expect(document.querySelector(".interim mark")).toBeNull();
+
+    latest().emit([{ text: "so F equals m a and then", isFinal: false }]);
+    expect(document.querySelector(".interim mark")?.textContent).toBe("F equals m");
+  });
+
+  it("can be turned off and remembers the choice", () => {
+    const { unmount } = render(<App />);
+    fireEvent.click(startButton());
+    latest().emit([{ text: "this is called inertia", isFinal: true }]);
+    const toggle = screen.getByRole("button", { name: "Highlight key phrases" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(toggle);
+    expect(marks()).toEqual([]);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    unmount();
+    render(<App />);
+    expect(
+      screen.getByRole("button", { name: "Highlight key phrases" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+});
+
 describe("restarting", () => {
   it("starts a new session when the browser ends one", () => {
     render(<App />);

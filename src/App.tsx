@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useSpeechRecognition } from "./useSpeechRecognition";
+import { TranscriptText } from "./highlights/HighlightedText";
+import { VisualStage } from "./visuals/VisualStage";
+import { emptyVisuals, visualsReducer } from "./visuals/visualsState";
 
+const HIGHLIGHTS_KEY = "transcript-highlights";
 const TEXT_SIZE_KEY = "transcript-text-size";
 const DEFAULT_TEXT_SIZE = 200;
 const MIN_TEXT_SIZE = 100;
@@ -17,10 +21,20 @@ function loadTextSize() {
   }
 }
 
+function loadHighlights() {
+  try {
+    return localStorage.getItem(HIGHLIGHTS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 export function App() {
   const { supported, status, error, segments, interim, start, stop, clear } =
     useSpeechRecognition();
+  const [visuals, dispatchVisuals] = useReducer(visualsReducer, emptyVisuals);
   const [textSize, setTextSize] = useState(loadTextSize);
+  const [highlights, setHighlights] = useState(loadHighlights);
   const transcriptRef = useRef<HTMLElement>(null);
   const followLatest = useRef(true);
 
@@ -31,6 +45,14 @@ export function App() {
       // Private browsing can block storage; the size just won't persist.
     }
   }, [textSize]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HIGHLIGHTS_KEY, highlights ? "on" : "off");
+    } catch {
+      // Same as text size: the choice just won't persist.
+    }
+  }, [highlights]);
 
   useEffect(() => {
     const el = transcriptRef.current;
@@ -78,6 +100,13 @@ export function App() {
           <span className={listening ? "dot dot-on" : "dot"} aria-hidden="true" />
           {listening ? "Listening" : "Stopped"}
         </p>
+        <button
+          type="button"
+          aria-pressed={highlights}
+          onClick={() => setHighlights((on) => !on)}
+        >
+          Highlight key phrases
+        </button>
         <div className="text-size" role="group" aria-label="Text size">
           <button
             type="button"
@@ -105,31 +134,44 @@ export function App() {
         </p>
       )}
 
-      <section
-        ref={transcriptRef}
-        className="transcript"
-        style={{ fontSize: `${textSize}%` }}
-        aria-label="Transcript"
-        tabIndex={0}
-        onScroll={handleScroll}
-      >
-        {empty && (
-          <p className="placeholder">
-            {listening ? "Waiting for speech…" : "Press Start listening, then speak."}
-          </p>
-        )}
-        {/* Only final text is announced; interim words get revised constantly. */}
-        <div role="log" aria-live="polite">
-          {segments.map((segment) => (
-            <p key={segment.id}>{segment.text}</p>
-          ))}
-        </div>
-        {interim && (
-          <p className="interim" aria-hidden="true">
-            {interim}
-          </p>
-        )}
-      </section>
+      {highlights && (
+        <p className="legend">
+          Key phrases: <mark className="hl hl-term">Term</mark>{" "}
+          <mark className="hl hl-formula">Formula</mark>
+        </p>
+      )}
+
+      <div className="workspace">
+        <VisualStage state={visuals} dispatch={dispatchVisuals} />
+
+        <section
+          ref={transcriptRef}
+          className="transcript"
+          style={{ fontSize: `${textSize}%` }}
+          aria-label="Transcript"
+          tabIndex={0}
+          onScroll={handleScroll}
+        >
+          {empty && (
+            <p className="placeholder">
+              {listening ? "Waiting for speech…" : "Press Start listening, then speak."}
+            </p>
+          )}
+          {/* Only final text is announced; interim words get revised constantly. */}
+          <div role="log" aria-live="polite" aria-relevant="additions">
+            {segments.map((segment) => (
+              <p key={segment.id}>
+                <TranscriptText text={segment.text} enabled={highlights} />
+              </p>
+            ))}
+          </div>
+          {interim && (
+            <p className="interim" aria-hidden="true">
+              <TranscriptText text={interim} enabled={highlights} interim />
+            </p>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

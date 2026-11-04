@@ -30,6 +30,12 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 - All controls work from the keyboard
 - Auto-scroll follows the newest text and pauses when you scroll up; scroll back to the bottom to resume
 
+### Key-phrase highlighting
+
+Formulas and vocabulary terms are marked in the live transcript as they are spoken. Terms are bold and underlined; formulas are monospace and boxed, so neither relies on color. The "Highlight key phrases" button turns it off, and the choice is remembered.
+
+Detection runs in the browser (`src/highlights/`) and uses only phrasing cues, such as operator words ("equals", "squared") and definition phrases ("is called", "we call this"), never subject-specific word lists. It deliberately favors precision over recall, so some formulas and terms go unmarked. A phrase at the very end of in-progress speech is held back until more words arrive, to avoid flicker. Test sentences live in `fixtures/phrases/cases.json`.
+
 ### Known limits
 
 - **Privacy and internet:** this uses the browser's Web Speech API. Chrome sends audio to Google for recognition, so it needs a connection and isn't private.
@@ -41,4 +47,6 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 
 - `src/transcript.ts`: pure logic that merges recognition results into timestamped segments
 - `src/useSpeechRecognition.ts`: wraps the browser API, including auto-restart when Chrome ends a session
+- `src/highlights/`: the local key-phrase tagger (`tagPhrases.ts`) and the component that marks spans
+- `src/visuals/`: prototype visual stage and its state
 - `src/App.tsx`: the UI
