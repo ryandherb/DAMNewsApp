@@ -49,4 +49,6 @@ Detection runs in the browser (`src/highlights/`) and uses only phrasing cues, s
 - `src/useSpeechRecognition.ts`: wraps the browser API, including auto-restart when Chrome ends a session
 - `src/highlights/`: the local key-phrase tagger (`tagPhrases.ts`) and the component that marks spans
 - `src/visuals/`: prototype visual stage and its state
+- `src/templates/`: the Templates catalog (math formulas, math graphs, econ graphs, history timelines), their zod payload schemas, and `validateTemplatePayload`, which the Generation Agent runs on everything it fills
+- `src/agents/information/`: the Information Agent. Given the Detection Agent's trigger, it picks subject, template, static/dynamic, and create vs. update. `createModelInformationAgent` asks a model and falls back to the offline `createHeuristicInformationAgent` on timeout. `anthropicModel.ts` is the Claude adapter and is **server-only** (needs `ANTHROPIC_API_KEY`); nothing in the UI imports it yet. Test cases live in `fixtures/information/cases.json`.
 - `src/App.tsx`: the UI
