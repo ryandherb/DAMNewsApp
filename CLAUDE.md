@@ -6,26 +6,80 @@ Real-time system that listens to lecture audio and rebuilds the instructor's gra
 
 ## Architecture
 
+Six pieces. The extraction pipeline is three agents, not one monolithic
+"extractor" — each has a narrow job so prompts stay small and failures stay
+debuggable.
+
 ```
-Browser mic → [capture] → WebSocket → [STT adapter] → [extractor (LLM)] → [validator] → WebSocket → [renderer]
-   client                                         server                                              client
+                      ┌─────────── Database ───────────┐
+                      │ accounts · auth · billing ·    │
+                      │ classes/sessions · saved        │
+                      │ Visual JSON + lecture notes     │
+                      │ (never raw transcript/audio)    │
+                      └────────────▲────────────────────┘
+                                   │
+Browser mic → [capture] → WebSocket│→ [STT adapter] → Detection Agent
+   client                          │      server            │
+                                   │              "surface a visual now"
+                                   │                         ▼
+   client  ◀── WebSocket ◀── [validator] ◀── Generation Agent ◀── Information Agent
+ (renderer:                final graph +      fits subject/data      picks subject +
+  Front End)                lecture notes      into chosen Template    template type
+                                                                       (static/dynamic)
+                                                                              │
+                                                                        Templates
+                                                                  (LaTeX formulas, math
+                                                                   graphs, econ graphs,
+                                                                   history timelines)
 ```
 
-- **Capture (client):** `getUserMedia` + `AudioWorklet`, chunked (about 1–3 s), streamed to the server. Lives in a hook/worklet, outside React's render cycle. Always stop tracks on unmount.
-- **Server (Node):** WebSocket gateway, per-session pipeline, provider adapters, validation, entitlement checks.
-- **Renderer (client):** pure React components, one per visual type, driven only by validated `Visual` objects.
+- **Front End (client):** `getUserMedia` + `AudioWorklet` capture, chunked (about
+  1–3 s), streamed to the server; pure React renderer driven only by validated
+  `Visual` objects. Also owns sign up/login, class and lecture-session management,
+  and letting a user toggle back through previous lectures. Lives in a hook/worklet
+  outside React's render cycle; always stop tracks on unmount.
+- **Server (Node):** WebSocket gateway, per-session pipeline, provider adapters,
+  validation, entitlement checks.
+- **Detection Agent (server):** watches the live transcript and decides *when* a
+  visual should be generated — the trigger stage, before any template is chosen.
+- **Information Agent (server):** on that trigger, classifies *what* to generate:
+  subject, template type, and static vs. dynamic. Chooses from `Templates`.
+- **Templates:** the catalog `Information Agent` picks from — LaTeX math formulas,
+  math graphs, econ graphs, history timelines. Maps onto the `Visual` schema's
+  discriminated union below; static/dynamic is a property of the instance, not a
+  separate type.
+- **Generation Agent (server):** fits the transcript content into the
+  `Information Agent`'s chosen template and returns the final graph plus lecture
+  notes to the Front End.
+- **Database:** accounts, auth, billing, classes, and lecture sessions. Per
+  session, persists the generated `Visual` JSON and lecture notes only — never the
+  raw transcript or audio (keeps the ephemeral-transcript rule in "Privacy and
+  security" below). Handles auth at login and writes the user record at account
+  creation.
+
+None of `Detection Agent` / `Information Agent` / `Generation Agent` / `Templates`
+/ `Database` exist in the repo yet — see [README.md](README.md)'s "Known limits."
+Today's code is Front End capture + browser Web Speech API only, no server.
 
 ### Contracts
 
 - Server → client events: `visual.upsert`, `visual.retract`, `session.status`. Every event carries a monotonically increasing `seq` so clients can detect gaps and resume after reconnect.
-- Visuals are keyed by `id`; `upsert` is idempotent. The extractor receives recent transcript plus the current visuals so it can *update* a graph instead of duplicating it.
-- STT and LLM providers sit behind interfaces so they can be swapped and faked in tests:
+- Visuals are keyed by `id`; `upsert` is idempotent. `Information Agent` and
+  `Generation Agent` receive recent transcript plus the current visuals so they can
+  *update* a graph instead of duplicating it.
+- STT, Detection, and extraction providers sit behind interfaces so they can be
+  swapped and faked in tests:
 
 ```ts
 interface SpeechToText {
   stream(audio: AsyncIterable<AudioChunk>, signal: AbortSignal): AsyncIterable<TranscriptSegment>;
 }
+interface DetectionAgent {
+  shouldGenerate(ctx: DetectionContext, signal: AbortSignal): Promise<boolean>;
+}
 interface VisualExtractor {
+  // Information Agent (classify subject/template/static-dynamic) + Generation
+  // Agent (fit content into the chosen template) combined behind one interface.
   extract(ctx: ExtractionContext, signal: AbortSignal): Promise<ExtractionResult>;
 }
 ```
@@ -82,9 +136,16 @@ Invalid output gets at most one repair retry, then is dropped. Never render a be
 
 ## Privacy and security (technical requirements)
 
-- Raw audio is processed in memory and not persisted. Transcripts are ephemeral. If history is persisted, store validated `Visual` JSON only.
+- Raw audio is processed in memory and not persisted. Transcripts are ephemeral.
+  The `Database` (accounts, billing, classes, lecture sessions) persists the
+  generated `Visual` JSON and lecture notes only — never the raw transcript or
+  audio, no exceptions for debugging or analytics.
 - The recording-policy acknowledgment is checked server-side at session start.
 - TLS everywhere. Validate all inbound WebSocket messages with the same schema layer as everything else.
+- Auth happens at login against the `Database`; account creation writes the user
+  record there. Billing/entitlement data lives in the `Database` and is checked
+  server-side (see "Entitlement checks" under Node/server) — never trust a client-
+  reported plan or usage count.
 
 ## Accessibility (engineering requirements)
 
