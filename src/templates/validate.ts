@@ -1,0 +1,115 @@
+import { assertNever, err, ok, type Result } from "../agents/result";
+import { getTemplate } from "./catalog";
+import type {
+  EconGraphPayload,
+  FilledTemplate,
+  HistoryTimelinePayload,
+  MathFormulaPayload,
+  MathGraphPayload,
+  TemplateId,
+} from "./schema";
+
+export interface TemplateValidationError {
+  templateId: TemplateId;
+  layer: "structural" | "semantic";
+  issues: string[];
+}
+
+/**
+ * Both validation layers from CLAUDE.md for a template payload: zod structure,
+ * then semantic checks. Returns a normalized payload (e.g. timeline sorted).
+ * The Generation Agent calls this before anything reaches the Front End.
+ *
+ * Not covered here: the KaTeX parse check (`throwOnError: true`) belongs in the
+ * KaTeX wrapper once that dependency is added; this does a cheap pre-check only.
+ */
+export function validateTemplatePayload(
+  templateId: TemplateId,
+  payload: unknown,
+): Result<FilledTemplate, TemplateValidationError> {
+  const parsed = getTemplate(templateId).payloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    return err({
+      templateId,
+      layer: "structural",
+      issues: parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`),
+    });
+  }
+  const filled = { templateId, payload: parsed.data } as FilledTemplate;
+  const issues = semanticIssues(filled);
+  if (issues.length > 0) return err({ templateId, layer: "semantic", issues });
+  return ok(normalize(filled));
+}
+
+function semanticIssues(filled: FilledTemplate): string[] {
+  switch (filled.templateId) {
+    case "math.formula":
+      return formulaIssues(filled.payload);
+    case "math.graph":
+      return mathGraphIssues(filled.payload);
+    case "econ.graph":
+      return econGraphIssues(filled.payload);
+    case "history.timeline":
+      return timelineIssues(filled.payload);
+    default:
+      return assertNever(filled);
+  }
+}
+
+function normalize(filled: FilledTemplate): FilledTemplate {
+  if (filled.templateId !== "history.timeline") return filled;
+  const events = [...filled.payload.events].sort((a, b) => a.sortKey - b.sortKey);
+  return { templateId: filled.templateId, payload: { ...filled.payload, events } };
+}
+
+// Commands that fetch, link, or define macros. KaTeX with trust:false blocks most of
+// these anyway; rejecting early keeps hostile output out of state entirely.
+const FORBIDDEN_LATEX = /\\(href|url|includegraphics|def|newcommand|renewcommand|html\w*|input|include)\b/;
+
+function formulaIssues(p: MathFormulaPayload): string[] {
+  const issues: string[] = [];
+  if (FORBIDDEN_LATEX.test(p.latex)) issues.push("latex: uses a forbidden command");
+  let depth = 0;
+  for (const ch of p.latex.replace(/\\[{}]/g, "")) {
+    if (ch === "{") depth++;
+    if (ch === "}") depth--;
+    if (depth < 0) break;
+  }
+  if (depth !== 0) issues.push("latex: unbalanced braces");
+  return issues;
+}
+
+function axisIssues(name: string, axis: { min: number; max: number }): string[] {
+  return axis.min < axis.max ? [] : [`${name}: min must be less than max`];
+}
+
+function mathGraphIssues(p: MathGraphPayload): string[] {
+  return [
+    ...axisIssues("xAxis", p.xAxis),
+    ...axisIssues("yAxis", p.yAxis),
+    ...duplicateLabels(p.curves.map((c) => c.label)),
+  ];
+}
+
+function econGraphIssues(p: EconGraphPayload): string[] {
+  const issues = [
+    ...axisIssues("xAxis", p.xAxis),
+    ...axisIssues("yAxis", p.yAxis),
+    ...duplicateLabels(p.curves.map((c) => c.label)),
+  ];
+  const labels = new Set(p.curves.map((c) => c.label));
+  for (const s of p.shifts) {
+    if (!labels.has(s.from)) issues.push(`shifts: unknown curve "${s.from}"`);
+    if (!labels.has(s.to)) issues.push(`shifts: unknown curve "${s.to}"`);
+  }
+  return issues;
+}
+
+function timelineIssues(p: HistoryTimelinePayload): string[] {
+  const keys = p.events.map((e) => `${e.sortKey}|${e.label.toLowerCase()}`);
+  return new Set(keys).size === keys.length ? [] : ["events: duplicate event"];
+}
+
+function duplicateLabels(labels: string[]): string[] {
+  return new Set(labels).size === labels.length ? [] : ["curves: labels must be unique"];
+}
