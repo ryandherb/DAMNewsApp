@@ -15,6 +15,8 @@ export interface PrototypeVisual {
   title: string;
   description: string;
   confidence: number;
+  /** Equation source, rendered by KatexEquation. */
+  latex?: string;
 }
 
 export interface VisualsState {
