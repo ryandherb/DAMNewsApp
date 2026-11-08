@@ -86,7 +86,37 @@ interface VisualExtractor {
 
 ## Repo layout
 
-npm workspaces: `client/`, `server/`, `shared/`.
+### Today: single Vite app, organized by feature
+
+```
+src/
+  main.tsx, App.tsx, App.css     # entry point and top-level UI
+  features/
+    <feature>/
+      <feature-level modules>    # hooks, state/reducers, types.ts
+      components/                # React components for this feature
+      utils/                     # pure helpers (no React, no DOM)
+      *.test.ts(x)               # unit/component tests, next to the feature root
+  tests/                         # app-level tests (e.g. App.test.tsx)
+fixtures/                        # test data, e.g. fixtures/phrases/cases.json
+```
+
+Current features:
+
+- `features/speech/`: `useSpeechRecognition.ts`, the Web Speech API hook (auto-restart when Chrome ends a session).
+- `features/transcript/`: `transcript.ts`, pure logic that merges recognition results into timestamped segments.
+- `features/highlights/`: key-phrase tagging. `utils/` holds the taggers (`tagPhrases`, `formulaTagger`, `termTagger`, `mergeSpans`); `components/HighlightedText.tsx` marks spans; `types.ts` holds shared span types.
+- `features/visuals/`: prototype visual stage. `visualsState.ts` (reducer + selectors), `sampleVisuals.ts`, and `components/` (`VisualStage`, `VisualFigure`).
+
+Rules:
+
+- New code goes in a feature folder; don't add loose files to `src/`. Only app wiring (`App.tsx`, `main.tsx`) lives at the top level.
+- Cross-feature imports are fine but keep them one-way (e.g. `speech → transcript`, never back). If two features need the same code, move it into the feature that owns it or a new one; don't create cycles.
+- Put feature tests next to the feature (`features/<feature>/*.test.ts`); put tests that render the whole app in `src/tests/`.
+
+### Target: npm workspaces
+
+When the server is added, this becomes npm workspaces: `client/`, `server/`, `shared/`. The current `src/` moves into `client/src/`, keeping the same `features/` layout.
 
 - `client → shared` and `server → shared` only. Never import between `client` and `server`.
 - `shared/` holds zod schemas, inferred types, the event protocol, and pure helpers (e.g. `describeVisual`). **Schema is the single source of truth**; infer types with `z.infer`, don't hand-write parallel types.

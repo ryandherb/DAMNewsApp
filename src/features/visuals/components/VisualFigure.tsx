@@ -1,4 +1,4 @@
-import type { PrototypeVisual, VisualKind } from "./visualsState";
+import type { PrototypeVisual, VisualKind } from "../visualsState";
 
 const KIND_LABELS: Record<VisualKind, string> = {
   graph: "Graph",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import cases from "../../fixtures/phrases/cases.json";
-import { mergeSpans } from "./mergeSpans";
-import { tagPhrases } from "./tagPhrases";
+import cases from "../../../fixtures/phrases/cases.json";
+import { mergeSpans } from "./utils/mergeSpans";
+import { tagPhrases } from "./utils/tagPhrases";
 import type { PhraseSpan } from "./types";
 
 function quoted(text: string, spans: PhraseSpan[]) {

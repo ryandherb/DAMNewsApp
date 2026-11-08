@@ -1,6 +1,6 @@
 import { memo, useMemo, type ReactNode } from "react";
-import { tagPhrases } from "./tagPhrases";
-import type { PhraseSpan } from "./types";
+import { tagPhrases } from "../utils/tagPhrases";
+import type { PhraseSpan } from "../types";
 
 export function HighlightedText({ text, spans }: { text: string; spans: readonly PhraseSpan[] }) {
   const parts: ReactNode[] = [];

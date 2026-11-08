@@ -1,4 +1,4 @@
-import type { PhraseSpan } from "./types";
+import type { PhraseSpan } from "../types";
 
 // Finds spoken math: maximal runs of operands and operators. It uses only
 // structural cues (operator words and symbols), never subject vocabulary, and

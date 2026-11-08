@@ -1,8 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { useSpeechRecognition } from "./useSpeechRecognition";
-import { TranscriptText } from "./highlights/HighlightedText";
-import { VisualStage } from "./visuals/VisualStage";
-import { emptyVisuals, visualsReducer } from "./visuals/visualsState";
+import { useSpeechRecognition } from "./features/speech/useSpeechRecognition";
+import { TranscriptText } from "./features/highlights/components/HighlightedText";
+import { VisualStage } from "./features/visuals/components/VisualStage";
+import { emptyVisuals, visualsReducer } from "./features/visuals/visualsState";
 
 const HIGHLIGHTS_KEY = "transcript-highlights";
 const TEXT_SIZE_KEY = "transcript-text-size";

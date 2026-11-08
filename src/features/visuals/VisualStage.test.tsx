@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useReducer } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { VisualStage } from "./VisualStage";
+import { VisualStage } from "./components/VisualStage";
 import { emptyVisuals, visualsReducer } from "./visualsState";
 
 function Harness() {

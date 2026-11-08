@@ -1,4 +1,4 @@
-import type { PhraseSpan } from "./types";
+import type { PhraseSpan } from "../types";
 
 // Finds vocabulary terms from how lecturers introduce them ("is called X",
 // "we call this X", "X is defined as"). It keys on phrasing, not subject
