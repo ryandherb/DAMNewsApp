@@ -144,7 +144,7 @@ Invalid output gets at most one repair retry, then is dropped. Never render a be
 
 - `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. No `any`; use `unknown` at boundaries and parse it.
 - Discriminated unions with exhaustive `switch` (`default: assertNever(x)`). Prefer string-literal unions over `enum`.
-- Named exports only. ESM throughout. Small modules with one responsibility.
+- Default or named exports are both fine. ESM throughout. Small modules with one responsibility.
 - Expected failures in the pipeline (bad LLM output, provider timeout) are typed results (`{ ok: true, value } | { ok: false, error }`), not thrown exceptions. Throw only for programmer errors and truly unexpected states. Never swallow errors silently.
 - `@ts-expect-error` with a reason; never `@ts-ignore`.
 
