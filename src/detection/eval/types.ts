@@ -1,0 +1,33 @@
+import { z } from "zod";
+import { modeHintSchema, subjectSchema, visualTypeSchema, type ModeHint, type Subject, type VisualType } from "../contracts";
+
+export const evalCaseSchema = z
+  .object({
+    id: z.string().min(1),
+    chunks: z.array(z.string()).min(1),
+    shouldTrigger: z.boolean(),
+    expectedSubject: subjectSchema,
+    expectedVisualType: visualTypeSchema,
+    expectedMode: modeHintSchema,
+    noisyAsr: z.boolean(),
+    /** Label is a best guess; excluded from subject/visualType accuracy and the confusion matrix. */
+    ambiguous: z.boolean().optional(),
+    ambiguityNote: z.string().min(1).optional(),
+  })
+  .refine((c) => !c.ambiguous || c.ambiguityNote !== undefined, {
+    message: "ambiguous cases need an ambiguityNote",
+    path: ["ambiguityNote"],
+  });
+export type EvalCase = z.infer<typeof evalCaseSchema>;
+
+export const evalCasesSchema = z.array(evalCaseSchema);
+
+export interface DetectorVerdict {
+  triggered: boolean;
+  subject: Subject;
+  visualType: VisualType;
+  modeHint: ModeHint;
+}
+
+/** Receives the case's transcript chunks in order and decides whether to trigger. */
+export type Detector = (chunks: readonly string[]) => DetectorVerdict | Promise<DetectorVerdict>;

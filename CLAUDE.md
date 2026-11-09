@@ -125,3 +125,12 @@ npm run lint
 npm test
 npm run eval        # real-model accuracy evals (not in CI by default)
 ```
+
+## Branch scope: `feature/detection-agent`
+
+This branch is owned by one person and covers only the **detection module** (finds keywords and phrasing that signal a visual should be shown: formula, graph, table, flowchart, timeline).
+
+- Touch only `src/detection/` (code, tests, and any detection-specific fixtures inside it), plus `package.json` and `package-lock.json` when a dependency is genuinely needed.
+- Do not edit `src/highlights/`, `src/visuals/`, `src/App.tsx`, `tsconfig.json`, `vite.config.ts`, or the shared fixtures. If integration needs a change there, flag it for the owner of that area instead of making it.
+- Expose a small public surface through `src/detection/index.ts` (named exports only) so other branches can integrate later without reaching into internals.
+- Latest detection status report (session module): see `docs/detection-status.md`.
