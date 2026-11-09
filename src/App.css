@@ -215,6 +215,19 @@ button[aria-pressed="true"] {
   border-radius: 0.5rem;
 }
 
+.visual-equation,
+.visual-equation-error {
+  margin: 0;
+  padding: 1rem;
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.visual-equation {
+  overflow-x: auto;
+  font-size: 1.5rem;
+}
+
 .visual-figure figcaption {
   display: flex;
   flex-direction: column;
@@ -287,5 +300,170 @@ button[aria-pressed="true"] {
 .interim {
   color: var(--muted);
   text-decoration: underline dashed;
+  text-underline-offset: 0.2em;
+}
+
+/* ---------- Auth ---------- */
+
+.auth {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1.5rem 1rem;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 28rem;
+  padding: 2rem;
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+@media (max-width: 30rem) {
+  .auth-card {
+    padding: 1.25rem;
+    border: none;
+  }
+}
+
+.auth-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.auth-brand {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.auth-header h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.auth-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.auth-error {
+  font-size: 1.125rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.field label {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+.field input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.field input:focus-visible {
+  border-color: var(--accent);
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* Toggle sits inside the input's border so the pair reads as one control. */
+.password-input {
+  position: relative;
+}
+
+.password-input input {
+  padding-right: 5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: none;
+  font-size: 1rem;
+}
+
+.password-toggle[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.auth-demo {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  text-align: center;
+}
+
+.auth-demo code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--fg);
+}
+
+.auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--border);
+  font-size: 1.125rem;
+}
+
+/* Text-style button; keeps the 3rem touch target and an underline so it isn't color-only. */
+.link-button {
+  padding: 0.25rem 0.5rem;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
   text-underline-offset: 0.2em;
 }

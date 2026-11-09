@@ -1,7 +1,7 @@
 import { tagFormulas } from "./formulaTagger";
 import { mergeSpans } from "./mergeSpans";
 import { tagTerms } from "./termTagger";
-import type { PhraseSpan } from "./types";
+import type { PhraseSpan } from "../types";
 
 interface TagOptions {
   /**

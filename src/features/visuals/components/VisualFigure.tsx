@@ -1,4 +1,5 @@
-import type { PrototypeVisual, VisualKind } from "./visualsState";
+import { KatexEquation } from "./KatexEquation";
+import type { PrototypeVisual, VisualKind } from "../visualsState";
 
 const KIND_LABELS: Record<VisualKind, string> = {
   graph: "Graph",
@@ -14,7 +15,7 @@ export function kindLabel(kind: VisualKind): string {
   return KIND_LABELS[kind];
 }
 
-// Skeleton glyphs only: real renderers (SVG graph, KaTeX wrapper, etc.) replace these.
+// Skeleton glyphs only: real renderers (SVG graph, etc.) replace these.
 function Skeleton({ kind }: { kind: VisualKind }) {
   switch (kind) {
     case "graph":
@@ -88,15 +89,19 @@ function assertNever(x: never): never {
 export function VisualFigure({ visual }: { visual: PrototypeVisual }) {
   return (
     <figure className="visual-figure">
-      <svg
-        className="visual-skeleton"
-        viewBox="0 0 210 120"
-        aria-hidden="true"
-        stroke="currentColor"
-        strokeWidth="3"
-      >
-        <Skeleton kind={visual.kind} />
-      </svg>
+      {visual.kind === "equation" && visual.latex !== undefined ? (
+        <KatexEquation latex={visual.latex} />
+      ) : (
+        <svg
+          className="visual-skeleton"
+          viewBox="0 0 210 120"
+          aria-hidden="true"
+          stroke="currentColor"
+          strokeWidth="3"
+        >
+          <Skeleton kind={visual.kind} />
+        </svg>
+      )}
       <figcaption>
         <strong>
           {kindLabel(visual.kind)}: {visual.title}

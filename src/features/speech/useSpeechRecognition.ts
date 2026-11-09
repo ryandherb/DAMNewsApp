@@ -4,7 +4,7 @@ import {
   emptyTranscript,
   finishSession,
   type RecognizedResult,
-} from "./transcript";
+} from "../transcript/transcript";
 
 export type Status = "listening" | "stopped";
 

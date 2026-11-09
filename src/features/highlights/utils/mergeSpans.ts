@@ -1,4 +1,4 @@
-import type { HighlightKind, PhraseSpan } from "./types";
+import type { HighlightKind, PhraseSpan } from "../types";
 
 // Lower wins a tie on length.
 const KIND_RANK: Record<HighlightKind, number> = { formula: 0, term: 1 };

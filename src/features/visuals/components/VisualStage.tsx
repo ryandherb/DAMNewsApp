@@ -1,6 +1,6 @@
 import type { Dispatch } from "react";
 import { VisualFigure, kindLabel } from "./VisualFigure";
-import { sampleVisuals } from "./sampleVisuals";
+import { sampleVisuals } from "../sampleVisuals";
 import {
   isFollowingLatest,
   selectCurrent,
@@ -9,7 +9,7 @@ import {
   type PrototypeVisual,
   type VisualsAction,
   type VisualsState,
-} from "./visualsState";
+} from "../visualsState";
 
 function saveVisual(visual: PrototypeVisual) {
   const text = `${kindLabel(visual.kind)}: ${visual.title}\n${visual.description}\n`;

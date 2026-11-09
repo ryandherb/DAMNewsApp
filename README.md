@@ -34,7 +34,7 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 
 Formulas and vocabulary terms are marked in the live transcript as they are spoken. Terms are bold and underlined; formulas are monospace and boxed, so neither relies on color. The "Highlight key phrases" button turns it off, and the choice is remembered.
 
-Detection runs in the browser (`src/highlights/`) and uses only phrasing cues, such as operator words ("equals", "squared") and definition phrases ("is called", "we call this"), never subject-specific word lists. It deliberately favors precision over recall, so some formulas and terms go unmarked. A phrase at the very end of in-progress speech is held back until more words arrive, to avoid flicker. Test sentences live in `fixtures/phrases/cases.json`.
+Detection runs in the browser (`src/features/highlights/`) and uses only phrasing cues, such as operator words ("equals", "squared") and definition phrases ("is called", "we call this"), never subject-specific word lists. It deliberately favors precision over recall, so some formulas and terms go unmarked. A phrase at the very end of in-progress speech is held back until more words arrive, to avoid flicker. Test sentences live in `fixtures/phrases/cases.json`.
 
 ### Known limits
 
@@ -45,10 +45,14 @@ Detection runs in the browser (`src/highlights/`) and uses only phrasing cues, s
 
 ### Code layout
 
-- `src/transcript.ts`: pure logic that merges recognition results into timestamped segments
-- `src/useSpeechRecognition.ts`: wraps the browser API, including auto-restart when Chrome ends a session
-- `src/highlights/`: the local key-phrase tagger (`tagPhrases.ts`) and the component that marks spans
-- `src/visuals/`: prototype visual stage and its state
-- `src/templates/`: the Templates catalog (math formulas, math graphs, econ graphs, history timelines), their zod payload schemas, and `validateTemplatePayload`, which the Generation Agent runs on everything it fills
-- `src/agents/information/`: the Information Agent. Given the Detection Agent's trigger, it picks subject, template, static/dynamic, and create vs. update. `createModelInformationAgent` asks a model and falls back to the offline `createHeuristicInformationAgent` on timeout. `anthropicModel.ts` is the Claude adapter and is **server-only** (needs `ANTHROPIC_API_KEY`); nothing in the UI imports it yet. Test cases live in `fixtures/information/cases.json`.
+Code is grouped by feature under `src/features/`, each with its own `components/` and `utils/` folders as needed:
+
+- `src/features/transcript/`: pure logic that merges recognition results into timestamped segments
+- `src/features/speech/`: wraps the browser API, including auto-restart when Chrome ends a session
+- `src/features/highlights/`: the local key-phrase tagger (`utils/tagPhrases.ts`) and the component that marks spans
+- `src/features/visuals/`: prototype visual stage and its state
+- `src/features/pipeline/`: the server-side pipeline, shared by the Detection, Information, and Generation agents. Pure TypeScript, no React or browser APIs.
+  - `templates/`: the Templates catalog (math formulas, math graphs, econ graphs, history timelines), their zod payload schemas, and `validateTemplatePayload`, which the Generation Agent runs on everything it fills
+  - `information/`: the Information Agent. Given the Detection Agent's trigger, it picks subject, template, static/dynamic, and create vs. update. `createModelInformationAgent` asks a model and falls back to the offline `createHeuristicInformationAgent` on timeout. `anthropicModel.ts` is the Claude adapter and is **server-only** (needs `ANTHROPIC_API_KEY`); nothing in the UI imports it yet. Test cases live in `fixtures/information/cases.json`.
 - `src/App.tsx`: the UI
+- `src/tests/`: app-level tests

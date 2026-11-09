@@ -16,6 +16,7 @@ export const sampleVisuals: PrototypeVisual[] = [
     title: "Quadratic formula",
     description: "x equals negative b, plus or minus the square root of b squared minus 4ac, all over 2a.",
     confidence: 0.88,
+    latex: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
   },
   {
     id: "sample-timeline",

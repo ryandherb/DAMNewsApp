@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { App } from "./App";
+import { MemoryRouter } from "react-router-dom";
+import App from "../App";
 
 class FakeRecognition {
   static instances: FakeRecognition[] = [];
@@ -41,6 +42,13 @@ class FakeRecognition {
   }
 }
 
+const renderApp = () =>
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App />
+    </MemoryRouter>,
+  );
+
 const latest = () => FakeRecognition.instances.at(-1)!;
 const startButton = () => screen.getByRole("button", { name: "Start listening" });
 const stopButton = () => screen.getByRole("button", { name: "Stop listening" });
@@ -62,7 +70,7 @@ afterEach(() => {
 
 describe("transcribing", () => {
   it("configures continuous recognition with interim results", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     expect(latest().continuous).toBe(true);
     expect(latest().interimResults).toBe(true);
@@ -71,7 +79,7 @@ describe("transcribing", () => {
   });
 
   it("announces final text but not interim text", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().emit([
       { text: "the slope is two", isFinal: true },
@@ -86,7 +94,7 @@ describe("transcribing", () => {
   });
 
   it("clears the transcript", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().emit([{ text: "hello", isFinal: true }]);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
@@ -98,7 +106,7 @@ describe("highlighting", () => {
   const marks = () => Array.from(screen.getByRole("log").querySelectorAll("mark"));
 
   it("marks formulas and terms in final text without changing the text", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().emit([
       { text: "remember F equals m a", isFinal: true },
@@ -113,7 +121,7 @@ describe("highlighting", () => {
   });
 
   it("holds back a phrase at the tail of interim text", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().emit([{ text: "so F equals m a", isFinal: false }]);
     expect(document.querySelector(".interim mark")).toBeNull();
@@ -123,7 +131,7 @@ describe("highlighting", () => {
   });
 
   it("can be turned off and remembers the choice", () => {
-    const { unmount } = render(<App />);
+    const { unmount } = renderApp();
     fireEvent.click(startButton());
     latest().emit([{ text: "this is called inertia", isFinal: true }]);
     const toggle = screen.getByRole("button", { name: "Highlight key phrases" });
@@ -134,7 +142,7 @@ describe("highlighting", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
 
     unmount();
-    render(<App />);
+    renderApp();
     expect(
       screen.getByRole("button", { name: "Highlight key phrases" }).getAttribute("aria-pressed"),
     ).toBe("false");
@@ -143,7 +151,7 @@ describe("highlighting", () => {
 
 describe("restarting", () => {
   it("starts a new session when the browser ends one", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().emit([{ text: "before", isFinal: true }]);
     latest().end();
@@ -157,7 +165,7 @@ describe("restarting", () => {
   });
 
   it("does not restart after the user stops", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     fireEvent.click(stopButton());
     expect(latest().stop).toHaveBeenCalled();
@@ -169,7 +177,7 @@ describe("restarting", () => {
   });
 
   it("cancels a pending restart when the user stops", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().end();
     fireEvent.click(stopButton());
@@ -178,7 +186,7 @@ describe("restarting", () => {
   });
 
   it("reuses the winding-down session when restarted quickly", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     fireEvent.click(stopButton());
     fireEvent.click(startButton());
@@ -190,7 +198,7 @@ describe("restarting", () => {
   });
 
   it("keeps words that were never finalized when a session ends", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().emit([{ text: "cut off", isFinal: false }]);
     latest().end();
@@ -198,7 +206,7 @@ describe("restarting", () => {
   });
 
   it("gives up and says so when sessions keep ending immediately", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     for (let i = 0; i < 5; i++) {
       latest().end();
@@ -212,7 +220,7 @@ describe("restarting", () => {
 
 describe("errors", () => {
   it("keeps listening through no-speech", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().fail("no-speech");
     latest().end();
@@ -227,7 +235,7 @@ describe("errors", () => {
     ["audio-capture", "No microphone"],
     ["network", "internet"],
   ])("stops and explains %s", (code, message) => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().fail(code);
     latest().end();
@@ -239,7 +247,7 @@ describe("errors", () => {
   });
 
   it("clears the error when starting again", () => {
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     latest().fail("not-allowed");
     latest().end();
@@ -249,7 +257,7 @@ describe("errors", () => {
 
   it("reports a failure to start", () => {
     FakeRecognition.failOnStart = true;
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     expect(screen.getByRole("alert").textContent).toContain("stopped unexpectedly");
     expect(screen.getByRole("status").textContent).toContain("Stopped");
@@ -258,7 +266,7 @@ describe("errors", () => {
   it("points unsupported browsers to Chrome or Edge", () => {
     vi.stubGlobal("SpeechRecognition", undefined);
     vi.stubGlobal("webkitSpeechRecognition", undefined);
-    render(<App />);
+    renderApp();
     expect(screen.getByRole("alert").textContent).toContain("Chrome or Edge");
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -266,7 +274,7 @@ describe("errors", () => {
   it("uses the webkit-prefixed constructor", () => {
     vi.stubGlobal("SpeechRecognition", undefined);
     vi.stubGlobal("webkitSpeechRecognition", FakeRecognition);
-    render(<App />);
+    renderApp();
     fireEvent.click(startButton());
     expect(FakeRecognition.instances).toHaveLength(1);
   });
@@ -274,19 +282,19 @@ describe("errors", () => {
 
 describe("text size", () => {
   it("persists changes across visits", () => {
-    const { unmount } = render(<App />);
+    const { unmount } = renderApp();
     fireEvent.click(screen.getByRole("button", { name: "Larger text" }));
     expect(screen.getByText("225%")).toBeTruthy();
     unmount();
 
-    render(<App />);
+    renderApp();
     expect(screen.getByText("225%")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Transcript" }).style.fontSize).toBe("225%");
   });
 
   it("ignores an invalid saved value", () => {
     localStorage.setItem("transcript-text-size", "9000");
-    render(<App />);
+    renderApp();
     expect(screen.getByText("200%")).toBeTruthy();
   });
 });
