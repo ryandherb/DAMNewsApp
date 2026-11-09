@@ -1,4 +1,4 @@
-import type { Mode, TemplateId } from "../../templates/schema";
+import type { Mode, TemplateId } from "../templates/schema";
 import {
   UPDATE_WINDOW_MS,
   type CurrentVisualSummary,

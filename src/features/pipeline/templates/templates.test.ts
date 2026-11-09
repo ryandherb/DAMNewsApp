@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { VisualKind } from "../visuals/visualsState";
+import type { VisualKind } from "../../visuals/visualsState";
 import { TEMPLATES, getTemplate } from "./catalog";
 import { TemplateIdSchema } from "./schema";
 import { validateTemplatePayload } from "./validate";

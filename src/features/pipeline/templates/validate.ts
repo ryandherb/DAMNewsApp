@@ -1,4 +1,4 @@
-import { assertNever, err, ok, type Result } from "../agents/result";
+import { assertNever, err, ok, type Result } from "../result";
 import { getTemplate } from "./catalog";
 import type {
   EconGraphPayload,

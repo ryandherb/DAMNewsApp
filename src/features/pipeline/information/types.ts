@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Result } from "../result";
-import { ModeSchema, SubjectSchema, TemplateIdSchema } from "../../templates/schema";
+import { ModeSchema, SubjectSchema, TemplateIdSchema } from "../templates/schema";
 
 // Information Agent contract. Upstream: the Detection Agent decides *when* a visual
 // is needed and hands over this context. Downstream: the Generation Agent receives

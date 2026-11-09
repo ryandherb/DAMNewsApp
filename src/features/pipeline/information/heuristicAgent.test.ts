@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import cases from "../../../fixtures/information/cases.json";
+import cases from "../../../../fixtures/information/cases.json";
 import { createHeuristicInformationAgent } from "./heuristicAgent";
 import type { InformationContext } from "./types";
-import type { Subject } from "../../templates/schema";
+import type { Subject } from "../templates/schema";
 
 interface Case {
   name: string;

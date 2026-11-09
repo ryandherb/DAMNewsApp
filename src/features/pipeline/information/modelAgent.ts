@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { getTemplate } from "../../templates/catalog";
-import { ModeSchema, TemplateIdSchema } from "../../templates/schema";
+import { getTemplate } from "../templates/catalog";
+import { ModeSchema, TemplateIdSchema } from "../templates/schema";
 import { err, ok, type Result } from "../result";
 import { buildSystemPrompt, buildUserMessage } from "./prompt.v1";
 import { sourceSpan } from "./shared";

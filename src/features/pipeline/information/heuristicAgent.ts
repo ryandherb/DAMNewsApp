@@ -1,5 +1,5 @@
-import { TEMPLATES, getTemplate, type TemplateDefinition } from "../../templates/catalog";
-import type { Mode } from "../../templates/schema";
+import { TEMPLATES, getTemplate, type TemplateDefinition } from "../templates/catalog";
+import type { Mode } from "../templates/schema";
 import { err, ok } from "../result";
 import { findUpdateCandidate, sourceSpan, windowText } from "./shared";
 import {

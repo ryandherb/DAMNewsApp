@@ -1,4 +1,4 @@
-import { TEMPLATES } from "../../templates/catalog";
+import { TEMPLATES } from "../templates/catalog";
 import type { InformationContext } from "./types";
 
 // Versioned prompt. Change the text → bump the version, so eval results stay comparable.
