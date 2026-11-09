@@ -33,6 +33,15 @@ describe("validateTemplatePayload", () => {
     expect(validateTemplatePayload("math.formula", { latex: "\\{ a \\}" }).ok).toBe(true);
   });
 
+  it("rejects LaTeX that KaTeX cannot parse, without echoing the source", () => {
+    const bad = validateTemplatePayload("math.formula", { latex: "x = \\notacommand{secret}" });
+    expect(!bad.ok && bad.error).toEqual({
+      templateId: "math.formula",
+      layer: "semantic",
+      issues: ["latex: does not parse in KaTeX"],
+    });
+  });
+
   it("checks graph axes are ordered and finite", () => {
     const curve = { label: "f", expression: "x^2" };
     expect(validateTemplatePayload("math.graph", { ...axes, curves: [curve] }).ok).toBe(true);

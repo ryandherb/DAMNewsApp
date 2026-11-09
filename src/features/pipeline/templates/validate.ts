@@ -1,3 +1,4 @@
+import { renderLatex } from "../../visuals/utils/renderLatex";
 import { assertNever, err, ok, type Result } from "../result";
 import { getTemplate } from "./catalog";
 import type {
@@ -20,8 +21,8 @@ export interface TemplateValidationError {
  * then semantic checks. Returns a normalized payload (e.g. timeline sorted).
  * The Generation Agent calls this before anything reaches the Front End.
  *
- * Not covered here: the KaTeX parse check (`throwOnError: true`) belongs in the
- * KaTeX wrapper once that dependency is added; this does a cheap pre-check only.
+ * Formulas are parsed with the same `renderLatex` the Front End's KatexEquation
+ * uses, so anything that passes here is guaranteed to render there.
  */
 export function validateTemplatePayload(
   templateId: TemplateId,
@@ -68,14 +69,10 @@ const FORBIDDEN_LATEX = /\\(href|url|includegraphics|def|newcommand|renewcommand
 
 function formulaIssues(p: MathFormulaPayload): string[] {
   const issues: string[] = [];
-  if (FORBIDDEN_LATEX.test(p.latex)) issues.push("latex: uses a forbidden command");
-  let depth = 0;
-  for (const ch of p.latex.replace(/\\[{}]/g, "")) {
-    if (ch === "{") depth++;
-    if (ch === "}") depth--;
-    if (depth < 0) break;
-  }
-  if (depth !== 0) issues.push("latex: unbalanced braces");
+  if (FORBIDDEN_LATEX.test(p.latex)) return ["latex: uses a forbidden command"];
+  // KaTeX's message quotes the source, which is model output: keep it out of issues
+  // (issues may be logged) and report a fixed string instead.
+  if (!renderLatex(p.latex).ok) issues.push("latex: does not parse in KaTeX");
   return issues;
 }
 
