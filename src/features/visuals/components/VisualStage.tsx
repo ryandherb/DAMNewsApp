@@ -1,4 +1,5 @@
 import type { Dispatch } from "react";
+import { Icon } from "../../../components/Icon";
 import { VisualFigure, kindLabel } from "./VisualFigure";
 import { sampleVisuals } from "../sampleVisuals";
 import {
@@ -34,76 +35,106 @@ export function VisualStage({ state, dispatch }: Props) {
   const isPinned = current ? state.pinned.includes(current.id) : false;
 
   return (
-    <section className="stage" aria-label="Visuals">
+    <section className="stage-wrap" aria-label="Visuals">
       {current ? (
-        <>
-          <div className="stage-toolbar" role="group" aria-label="Visual controls">
-            <button
-              type="button"
-              disabled={index <= 0}
-              onClick={() => dispatch({ type: "step", delta: -1 })}
+        <div className="stage">
+          <div className="stage-main">
+            <div
+              className="stage-toolbar"
+              role="group"
+              aria-label="Visual controls"
             >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={index < 0 || index >= history.length - 1}
-              onClick={() => dispatch({ type: "step", delta: 1 })}
-            >
-              Next
-            </button>
-            <p className="stage-position" role="status">
-              {index + 1} of {history.length}
-              {isFollowingLatest(state) ? " (live)" : ""}
-            </p>
-            <button
-              type="button"
-              aria-pressed={isPinned}
-              onClick={() => dispatch({ type: "toggle-pin", id: current.id })}
-            >
-              {isPinned ? "Unpin" : "Pin"}
-            </button>
-            <button type="button" onClick={() => saveVisual(current)}>
-              Save
-            </button>
-            {!isFollowingLatest(state) && (
-              <button type="button" onClick={() => dispatch({ type: "follow-latest" })}>
-                Jump to latest
+              <button
+                type="button"
+                disabled={index <= 0}
+                onClick={() => dispatch({ type: "step", delta: -1 })}
+              >
+                <Icon name="prev" />
+                <span className="btn-label">Previous</span>
               </button>
-            )}
+              <button
+                type="button"
+                disabled={index < 0 || index >= history.length - 1}
+                onClick={() => dispatch({ type: "step", delta: 1 })}
+              >
+                <span className="btn-label">Next</span>
+                <Icon name="next" />
+              </button>
+              <p className="stage-position" role="status">
+                {index + 1} of {history.length}
+                {isFollowingLatest(state) && (
+                  <span className="btn-label"> (live)</span>
+                )}
+              </p>
+              {!isFollowingLatest(state) && (
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: "follow-latest" })}
+                >
+                  <Icon name="latest" />
+                  <span className="btn-label">Jump to latest</span>
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={isPinned}
+                onClick={() => dispatch({ type: "toggle-pin", id: current.id })}
+              >
+                <Icon name="pin" />
+                <span className="btn-label">{isPinned ? "Unpin" : "Pin"}</span>
+              </button>
+              <button type="button" onClick={() => saveVisual(current)}>
+                <Icon name="save" />
+                <span className="btn-label">Save</span>
+              </button>
+            </div>
+
+            {/* key replays the arrival motion when the shown visual changes */}
+            <VisualFigure key={current.id} visual={current} />
           </div>
 
-          <VisualFigure visual={current} />
-
-          <div className="stage-lists">
+          <div className="stage-side">
             <nav aria-label="Visual history">
               <h2>History</h2>
               <ol>
-                {history.map((visual) => (
-                  <li key={visual.id}>
-                    <button
-                      type="button"
-                      aria-current={visual.id === current.id ? "true" : undefined}
-                      onClick={() => dispatch({ type: "select", id: visual.id })}
-                    >
-                      {kindLabel(visual.kind)}: {visual.title}
-                    </button>
-                  </li>
-                ))}
+                {history.map((visual) => {
+                  const isCurrent = visual.id === current.id;
+                  return (
+                    <li key={visual.id}>
+                      <button
+                        type="button"
+                        aria-current={isCurrent ? "true" : undefined}
+                        onClick={() =>
+                          dispatch({ type: "select", id: visual.id })
+                        }
+                      >
+                        <span className="icon-slot">
+                          {isCurrent && <Icon name="current" />}
+                        </span>
+                        {kindLabel(visual.kind)}: {visual.title}
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
             </nav>
             <nav aria-label="Pinned visuals">
               <h2>Pinned</h2>
               {pinned.length === 0 ? (
-                <p className="placeholder">Nothing pinned.</p>
+                <p className="placeholder">
+                  Nothing pinned yet. Pin a visual to keep it here.
+                </p>
               ) : (
                 <ul>
                   {pinned.map((visual) => (
                     <li key={visual.id}>
                       <button
                         type="button"
-                        onClick={() => dispatch({ type: "select", id: visual.id })}
+                        onClick={() =>
+                          dispatch({ type: "select", id: visual.id })
+                        }
                       >
+                        <Icon name="pin" />
                         {kindLabel(visual.kind)}: {visual.title}
                       </button>
                     </li>
@@ -112,18 +143,21 @@ export function VisualStage({ state, dispatch }: Props) {
               )}
             </nav>
           </div>
-        </>
+        </div>
       ) : (
         <div className="stage-empty">
-          <p className="placeholder">
+          <h2>No visuals yet</h2>
+          <p>
             Visuals mentioned in the lecture will appear here as they are
-            recognized.
+            recognized: graphs, equations, timelines and more.
           </p>
           {/* Prototype aid: removed once the extraction pipeline feeds this state. */}
           <button
             type="button"
             onClick={() =>
-              sampleVisuals.forEach((visual) => dispatch({ type: "upsert", visual }))
+              sampleVisuals.forEach((visual) =>
+                dispatch({ type: "upsert", visual }),
+              )
             }
           >
             Load sample visuals

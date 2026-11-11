@@ -106,6 +106,7 @@ Current features:
 - `features/speech/`: `useSpeechRecognition.ts`, the Web Speech API hook (auto-restart when Chrome ends a session).
 - `features/transcript/`: `transcript.ts`, pure logic that merges recognition results into timestamped segments.
 - `features/highlights/`: key-phrase tagging. `utils/` holds the taggers (`tagPhrases`, `formulaTagger`, `termTagger`, `mergeSpans`); `components/HighlightedText.tsx` marks spans; `types.ts` holds shared span types.
+- `features/theme/`: `useTheme.ts`, the persisted light/dark/match-device choice (applied to `<html data-theme>` before first render).
 - `features/visuals/`: prototype visual stage. `visualsState.ts` (reducer + selectors), `sampleVisuals.ts`, and `components/` (`VisualStage`, `VisualFigure`).
 
 Rules:

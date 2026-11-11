@@ -89,6 +89,14 @@ function assertNever(x: never): never {
 export function VisualFigure({ visual }: { visual: PrototypeVisual }) {
   return (
     <figure className="visual-figure">
+      {/* Caption first: the title and text description lead, the drawing supports them. */}
+      <figcaption>
+        <strong className="visual-title">
+          <span className="visual-kind">{kindLabel(visual.kind)}: </span>
+          {visual.title}
+        </strong>
+        <span className="visual-description">{visual.description}</span>
+      </figcaption>
       {visual.kind === "equation" && visual.latex !== undefined ? (
         <KatexEquation latex={visual.latex} />
       ) : (
@@ -97,17 +105,12 @@ export function VisualFigure({ visual }: { visual: PrototypeVisual }) {
           viewBox="0 0 210 120"
           aria-hidden="true"
           stroke="currentColor"
-          strokeWidth="3"
+          strokeWidth="2.5"
+          strokeLinecap="round"
         >
           <Skeleton kind={visual.kind} />
         </svg>
       )}
-      <figcaption>
-        <strong>
-          {kindLabel(visual.kind)}: {visual.title}
-        </strong>
-        <span>{visual.description}</span>
-      </figcaption>
     </figure>
   );
 }

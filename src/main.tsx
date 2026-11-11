@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./App.css";
 import { BrowserRouter } from "react-router-dom";
+import { applyStoredTheme } from "./features/theme/useTheme";
+
+applyStoredTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
