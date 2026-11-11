@@ -1,6 +1,6 @@
 # Design
 
-The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are drafted onto graph paper, and the transcript is written on a ruled notebook page with a red margin. The tokens live in `src/App.css`. Product context lives in [PRODUCT.md](PRODUCT.md).
+The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are drafted onto white graph paper with a gray grid, and the transcript is written on a ruled notebook page with a red margin. The tokens live in `src/App.css`. Product context lives in [PRODUCT.md](PRODUCT.md).
 
 ## Principles
 
@@ -13,24 +13,24 @@ The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are draf
   - Disabled buttons get a dashed edge.
   - Toggles and the current item invert, and the current item also gets a drawn marker.
   - Interim words get a dashed underline.
-  - Terms are highlighter-marked and bold; formulas are boxed monospace.
+  - Terms are bold with a heavy underline; formulas are boxed monospace.
 - **The student controls presentation.** Text size (100–400%), highlighting, and theme (match device, light, dark) all persist.
 
 ## Color tokens
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--ground` | `#e6f0dc` | `#0e1511` | engineering-pad green, under the grid |
-| `--grid` / `--grid-major` | `#cfe0c3` / `#b8cfa9` | `#18251d` / `#22362a` | quadrille, heavier every 5th cell |
-| `--paper` | `#fbfdf8` | `#131c16` | notebook page, top bar, buttons, caption patches |
-| `--ink` | `#0b1a10` | `#eef5ea` | text |
-| `--ink-2` | `#2b3a30` | `#c3d1c6` | secondary text, earlier transcript lines |
-| `--rule` | `#0b1a10` | `#9db3a2` | 2–3px structure lines |
-| `--ruled` | `#b9cce4` | `#233547` | notebook lines |
+| `--ground` | `#fafaf8` | `#121212` | graph paper, under the grid |
+| `--grid` / `--grid-major` | `#dededa` / `#c6c6c0` | `#1f1f1f` / `#2b2b2b` | quadrille, heavier every 5th cell |
+| `--paper` | `#ffffff` | `#181818` | notebook page, top bar, buttons, caption patches |
+| `--ink` | `#111111` | `#f2f2f2` | text |
+| `--ink-2` | `#333333` | `#cccccc` | secondary text, earlier transcript lines |
+| `--rule` | `#111111` | `#a8a8a8` | 2–3px structure lines |
+| `--ruled` | `#cfcfca` | `#2e2e2e` | notebook lines |
 | `--margin` | `#c8102e` | `#ff6b6b` | notebook margin rule, live dot, current-line dot |
 | `--action` | `#0a2a8c` | `#ffc940` | primary action and links only |
-| `--selected-bg` | `#0b1a10` | `#eef5ea` | pressed toggles, current history item |
-| `--highlight` | `#fff06a` | `#5a4a00` | highlighter on terms and text selection |
+| `--selected-bg` | `#111111` | `#f2f2f2` | pressed toggles, current history item |
+| `--highlight` | `#fff06a` | `#5a4a00` | text selection |
 | `--focus` | `#0a2a8c` | `#ffc940` | 4px focus ring, 3px offset |
 
 ## Type
@@ -51,7 +51,7 @@ The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are draf
 - **Figure.** A 3px ink frame drawn on the graph paper. The caption comes first, on a paper patch: a `Fig. N` mono tag, then the kind and title, then the text description. Equations sit on a paper patch; other drawings sit straight on the grid.
 - **History and Pinned.** Shown below the figure, with each history item prefixed by its figure number.
 - **Notebook.** A red margin rule at 2.4rem (2rem on phones). The current line is full ink, weight 600, with a red dot on the margin. Earlier lines use `--ink-2`.
-- **Sign-in.** A notebook card laid on the pad. Its masthead is ruled, with the margin rule and highlighter marks.
+- **Sign-in.** A notebook card laid on the pad. Its masthead is ruled, with the margin rule and underlined key words.
 
 ## Motion
 

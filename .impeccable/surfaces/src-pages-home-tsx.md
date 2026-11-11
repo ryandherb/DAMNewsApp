@@ -15,15 +15,15 @@ Constraints: AAA text contrast in both themes, text size up to 400%, keyboard an
 
 ## Direction contract
 
-FORM: Engineering Pad, green engineering computation pads and quadrille lab notebooks. The user switched to the rolled card after first building Open Caption. seed:08ccff04589a7bb4
+FORM: Engineering Pad, quadrille graph paper and ruled lab notebooks. The user switched to the rolled card after first building Open Caption, then asked for white paper instead of the green tint, matching the decision sketch. seed:08ccff04589a7bb4
 
 THESIS: The lecture is a lab notebook. Visuals are drafted onto graph paper as they're spoken, and the transcript is written on a ruled notebook page beside them. This rejects the category's flat two-panel dashboard.
 
 OWN-WORLD:
-- Light: pale green engineering-pad ground with a faint quadrille grid. The notebook page is near-white with blue ruled lines and a red margin rule. Ink is near-black green.
+- Light: white graph paper with a faint gray quadrille grid. The notebook page is white with gray ruled lines and a red margin rule. Ink is near-black.
 - Ink blue appears only on things you can press.
-- A yellow highlighter marks terms, and formulas are boxed in mono.
-- Dark: a night pad (near-black green, faint grid) with an amber accent.
+- Terms are bold with a heavy underline, and formulas are boxed in mono.
+- Dark: a charcoal pad with a faint grid and an amber accent.
 - Type: Atkinson Hyperlegible Next, plus Mono for figure numbers and data.
 
 STORY: The student sees the newest line on the notebook page, marked by a dot in the red margin, and the numbered figure being drawn on the graph paper beside it.

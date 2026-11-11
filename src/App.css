@@ -1,6 +1,6 @@
 /*
-  Engineering Pad: the lecture as a lab notebook. Visuals are drafted onto graph
-  paper; the transcript is written on a ruled notebook page with a red margin.
+  Engineering Pad: the lecture as a lab notebook. Visuals are drafted onto white
+  graph paper; the transcript is written on a ruled notebook page with a red margin.
   Grid and ruled lines are decoration only and stay faint; every text token meets
   7:1 (AAA) on the surface it sits on. Ink blue (amber in dark) marks only things
   you can press.
@@ -8,25 +8,25 @@
 
 :root {
   color-scheme: light;
-  --ground: #e6f0dc; /* engineering-pad green */
-  --grid: #cfe0c3;
-  --grid-major: #b8cfa9;
-  --paper: #fbfdf8; /* notebook page, panels */
-  --ink: #0b1a10;
-  --ink-2: #2b3a30;
-  --rule: #0b1a10;
-  --rule-soft: #5f6f63;
-  --ruled: #b9cce4; /* notebook lines */
+  --ground: #fafaf8; /* white graph paper */
+  --grid: #dededa;
+  --grid-major: #c6c6c0;
+  --paper: #ffffff; /* notebook page, panels */
+  --ink: #111111;
+  --ink-2: #333333;
+  --rule: #111111;
+  --rule-soft: #6b6b6b;
+  --ruled: #cfcfca; /* notebook lines */
   --margin: #c8102e; /* notebook margin rule, live dot */
   --action: #0a2a8c;
   --action-fg: #ffffff;
   --action-hover: #163a9e;
-  --hover: #eef4e8;
-  --selected-bg: #0b1a10;
-  --selected-fg: #fbfdf8;
+  --hover: #f0f0ec;
+  --selected-bg: #111111;
+  --selected-fg: #ffffff;
   --focus: #0a2a8c;
   --highlight: #fff06a;
-  --highlight-fg: #0b1a10;
+  --highlight-fg: #111111;
   --error-bg: #fde8e8;
   --error-fg: #7a0000;
 
@@ -44,22 +44,22 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --ground: #0e1511;
-    --grid: #18251d;
-    --grid-major: #22362a;
-    --paper: #131c16;
-    --ink: #eef5ea;
-    --ink-2: #c3d1c6;
-    --rule: #9db3a2;
-    --rule-soft: #6c8273;
-    --ruled: #233547;
+    --ground: #121212;
+    --grid: #1f1f1f;
+    --grid-major: #2b2b2b;
+    --paper: #181818;
+    --ink: #f2f2f2;
+    --ink-2: #cccccc;
+    --rule: #a8a8a8;
+    --rule-soft: #767676;
+    --ruled: #2e2e2e;
     --margin: #ff6b6b;
     --action: #ffc940;
-    --action-fg: #0b1a10;
+    --action-fg: #111111;
     --action-hover: #ffd66e;
-    --hover: #1b2820;
-    --selected-bg: #eef5ea;
-    --selected-fg: #0e1511;
+    --hover: #232323;
+    --selected-bg: #f2f2f2;
+    --selected-fg: #121212;
     --focus: #ffc940;
     --highlight: #5a4a00;
     --highlight-fg: #fff6c2;
@@ -70,22 +70,22 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ground: #0e1511;
-  --grid: #18251d;
-  --grid-major: #22362a;
-  --paper: #131c16;
-  --ink: #eef5ea;
-  --ink-2: #c3d1c6;
-  --rule: #9db3a2;
-  --rule-soft: #6c8273;
-  --ruled: #233547;
+  --ground: #121212;
+  --grid: #1f1f1f;
+  --grid-major: #2b2b2b;
+  --paper: #181818;
+  --ink: #f2f2f2;
+  --ink-2: #cccccc;
+  --rule: #a8a8a8;
+  --rule-soft: #767676;
+  --ruled: #2e2e2e;
   --margin: #ff6b6b;
   --action: #ffc940;
-  --action-fg: #0b1a10;
+  --action-fg: #111111;
   --action-hover: #ffd66e;
-  --hover: #1b2820;
-  --selected-bg: #eef5ea;
-  --selected-fg: #0e1511;
+  --hover: #232323;
+  --selected-bg: #f2f2f2;
+  --selected-fg: #121212;
   --focus: #ffc940;
   --highlight: #5a4a00;
   --highlight-fg: #fff6c2;
@@ -670,8 +670,8 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 }
 
 /*
-  Key phrases differ by shape, not color alone: terms are highlighter-marked and
-  bold, formulas are boxed monospace. Outlines, not borders, so lines stay on the rules.
+  Key phrases differ by shape, not color: terms are bold with a heavy underline,
+  formulas are boxed monospace. Outlines, not borders, so lines stay on the rules.
 */
 .hl {
   padding: 0 0.15em;
@@ -680,9 +680,10 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 }
 
 .hl-term {
-  background: var(--highlight);
-  color: var(--highlight-fg);
+  background: transparent;
   font-weight: 800;
+  text-decoration: underline solid 0.12em;
+  text-underline-offset: 0.18em;
 }
 
 .hl-formula {
@@ -806,7 +807,7 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   border: 3px solid var(--rule);
   border-radius: var(--radius);
   background: var(--paper);
-  box-shadow: 0 0.75rem 2rem -1rem rgb(11 26 16 / 0.35);
+  box-shadow: 0 0.75rem 2rem -1rem rgb(17 17 17 / 0.3);
 }
 
 .auth-masthead {
@@ -845,10 +846,11 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 }
 
 .auth-tagline mark {
-  padding: 0 0.15em;
-  border-radius: 0.15em;
-  background: var(--highlight);
-  color: var(--highlight-fg);
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline solid 0.12em;
+  text-underline-offset: 0.18em;
 }
 
 .auth-body {
