@@ -120,4 +120,31 @@ describe("evaluate", () => {
     expect(text).toContain("Subject accuracy: n/a");
     expect(text).toContain("(no scored true positives)");
   });
+
+  it("scores mode accuracy and prints false positives, misses and wrong-category lists with ids", async () => {
+    const mk = (id: string, shouldTrigger: boolean, mode: EvalCase["expectedMode"] = "static"): EvalCase => ({
+      id,
+      chunks: ["x"],
+      shouldTrigger,
+      expectedSubject: shouldTrigger ? "econ" : "other",
+      expectedVisualType: shouldTrigger ? "graph" : "none",
+      expectedMode: mode,
+      noisyAsr: false,
+    });
+    const set = [mk("ok", true, "dynamic"), mk("mode-bad", true, "dynamic"), mk("fn", true), mk("fp", false), mk("tn", false)];
+    const answers: Record<string, ReturnType<Detector>> = {
+      ok: { triggered: true, subject: "econ", visualType: "graph", modeHint: "dynamic" },
+      "mode-bad": { triggered: true, subject: "econ", visualType: "graph", modeHint: "static" },
+      fn: { triggered: false, subject: "other", visualType: "none", modeHint: "static" },
+      fp: { triggered: true, subject: "math", visualType: "formula", modeHint: "static" },
+      tn: { triggered: false, subject: "other", visualType: "none", modeHint: "static" },
+    };
+    const report = await evaluate((_chunks, c) => answers[c.id] as ReturnType<Detector>, set);
+    expect(report.modeAccuracy).toBeCloseTo(1 / 2);
+    const text = formatReport(report);
+    expect(text).toContain("Mode accuracy: 50.0%");
+    expect(text).toMatch(/False positives[^\n]*\(1\):\n {2}fp /);
+    expect(text).toMatch(/Misses[^\n]*\(1\):\n {2}fn /);
+    expect(text).toMatch(/Wrong category[^\n]*\(1\):\n {2}mode-bad .*expected=econ\/graph\/dynamic predicted=econ\/graph\/static/);
+  });
 });

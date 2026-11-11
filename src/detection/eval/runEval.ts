@@ -1,9 +1,9 @@
-import type { Subject, VisualType } from "../contracts";
+import type { ModeHint, Subject, VisualType } from "../contracts";
 import type { Detector, EvalCase } from "./types";
 
 export const TYPES: readonly VisualType[] = ["formula", "graph", "timeline", "none"];
 
-export type MissKind = "false-negative" | "false-positive" | "wrong-type" | "wrong-subject";
+export type MissKind = "false-negative" | "false-positive" | "wrong-type" | "wrong-subject" | "wrong-mode";
 
 export interface Miss {
   id: string;
@@ -12,6 +12,8 @@ export interface Miss {
   predictedType: VisualType;
   expectedSubject: Subject;
   predictedSubject: Subject;
+  expectedMode: ModeHint;
+  predictedMode: ModeHint;
   noisyAsr: boolean;
 }
 
@@ -31,6 +33,8 @@ export interface EvalReport {
   subjectAccuracy: number | null;
   /** Of scored true positives, the share whose predicted visualType matched. null if none. */
   visualTypeAccuracy: number | null;
+  /** Of scored true positives, the share whose predicted modeHint matched. null if none. */
+  modeAccuracy: number | null;
   /** True positives left out of the category metrics because their label is flagged ambiguous. */
   ambiguousExcluded: number;
   /** visualTypeConfusion[expected][predicted] over ALL cases; a non-triggering result is predicted "none". */
@@ -61,9 +65,10 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
   let ambiguousExcluded = 0;
   let subjectCorrect = 0;
   let visualTypeCorrect = 0;
+  let modeCorrect = 0;
 
   for (const testCase of cases) {
-    const verdict = await detector(testCase.chunks);
+    const verdict = await detector(testCase.chunks, testCase);
     const predicted: VisualType = verdict.triggered ? verdict.visualType : "none";
     const expected: VisualType = testCase.shouldTrigger ? testCase.expectedVisualType : "none";
     visualTypeConfusion[expected][predicted] += 1;
@@ -74,6 +79,8 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
       predictedType: predicted,
       expectedSubject: testCase.expectedSubject,
       predictedSubject: verdict.subject,
+      expectedMode: testCase.expectedMode,
+      predictedMode: verdict.modeHint,
       noisyAsr: testCase.noisyAsr,
     };
     if (testCase.shouldTrigger && verdict.triggered) {
@@ -85,6 +92,8 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
       scored += 1;
       const subjectOk = verdict.subject === testCase.expectedSubject;
       const typeOk = predicted === expected;
+      const modeOk = verdict.modeHint === testCase.expectedMode;
+      if (modeOk) modeCorrect += 1;
       if (subjectOk) subjectCorrect += 1;
       if (typeOk) visualTypeCorrect += 1;
       const row = (categoryConfusion[`${testCase.expectedSubject}/${expected}`] ??= {});
@@ -92,6 +101,7 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
       row[column] = (row[column] ?? 0) + 1;
       if (!typeOk) misses.push({ ...base, kind: "wrong-type" });
       else if (!subjectOk) misses.push({ ...base, kind: "wrong-subject" });
+      else if (!modeOk) misses.push({ ...base, kind: "wrong-mode" });
     } else if (testCase.shouldTrigger) {
       fn += 1;
       misses.push({ ...base, kind: "false-negative" });
@@ -113,6 +123,7 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
     recall: ratio(tp, tp + fn),
     subjectAccuracy: ratio(subjectCorrect, scored),
     visualTypeAccuracy: ratio(visualTypeCorrect, scored),
+    modeAccuracy: ratio(modeCorrect, scored),
     ambiguousExcluded,
     visualTypeConfusion,
     categoryConfusion,
@@ -147,7 +158,7 @@ export function formatReport(report: EvalReport): string {
   lines.push(`Cases: ${report.total}  TP ${report.truePositives}  FP ${report.falsePositives}  FN ${report.falseNegatives}  TN ${report.trueNegatives}`);
   lines.push(`Precision: ${pct(report.precision)}  Recall: ${pct(report.recall)}`);
   lines.push(
-    `Subject accuracy: ${pct(report.subjectAccuracy)}  VisualType accuracy: ${pct(report.visualTypeAccuracy)}  (scored true positives only; ${report.ambiguousExcluded} ambiguous excluded)`,
+    `Subject accuracy: ${pct(report.subjectAccuracy)}  VisualType accuracy: ${pct(report.visualTypeAccuracy)}  Mode accuracy: ${pct(report.modeAccuracy)}  (scored true positives only; ${report.ambiguousExcluded} ambiguous excluded)`,
   );
   lines.push("");
   lines.push("Category confusion, subject/visualType (true positives only; rows = expected, columns = predicted):");
@@ -160,12 +171,23 @@ export function formatReport(report: EvalReport): string {
     lines.push([expected.padEnd(width), ...TYPES.map((p) => String(report.visualTypeConfusion[expected][p]).padStart(width))].join(" "));
   }
   lines.push("");
-  lines.push(`Misses (${report.misses.length}):`);
-  for (const miss of report.misses) {
-    const noisy = miss.noisyAsr ? " [noisy]" : "";
-    lines.push(
-      `  ${miss.id}  ${miss.kind}  expected=${miss.expectedSubject}/${miss.expectedType} predicted=${miss.predictedSubject}/${miss.predictedType}${noisy}`,
-    );
-  }
+  const label = (subject: Subject, type: VisualType, mode: ModeHint) => `${subject}/${type}/${mode}`;
+  const section = (title: string, kinds: readonly MissKind[], describe: (m: Miss) => string) => {
+    const rows = report.misses.filter((m) => kinds.includes(m.kind));
+    lines.push(`${title} (${rows.length}):`);
+    if (rows.length === 0) lines.push("  (none)");
+    for (const m of rows) lines.push(`  ${m.id}  ${describe(m)}${m.noisyAsr ? " [noisy]" : ""}`);
+  };
+  section("False positives (triggered, should not have)", ["false-positive"], (m) =>
+    `predicted=${label(m.predictedSubject, m.predictedType, m.predictedMode)}`,
+  );
+  lines.push("");
+  section("Misses (should have triggered, did not)", ["false-negative"], (m) =>
+    `expected=${label(m.expectedSubject, m.expectedType, m.expectedMode)}`,
+  );
+  lines.push("");
+  section("Wrong category (triggered, but subject, visualType or mode differs)", ["wrong-type", "wrong-subject", "wrong-mode"], (m) =>
+    `expected=${label(m.expectedSubject, m.expectedType, m.expectedMode)} predicted=${label(m.predictedSubject, m.predictedType, m.predictedMode)}`,
+  );
   return lines.join("\n");
 }

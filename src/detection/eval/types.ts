@@ -29,5 +29,8 @@ export interface DetectorVerdict {
   modeHint: ModeHint;
 }
 
-/** Receives the case's transcript chunks in order and decides whether to trigger. */
-export type Detector = (chunks: readonly string[]) => DetectorVerdict | Promise<DetectorVerdict>;
+/**
+ * Receives the case's transcript chunks in order and decides whether to trigger. The case itself
+ * is passed too so oracle detectors can read its labels; real detectors must ignore it.
+ */
+export type Detector = (chunks: readonly string[], testCase: EvalCase) => DetectorVerdict | Promise<DetectorVerdict>;

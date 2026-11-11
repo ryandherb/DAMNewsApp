@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "eval": "npm run eval:detection",
+    "eval": "tsx src/detection/eval/cli.ts",
     "eval:detection": "tsx src/detection/eval/cli.ts",
     "demo:detection": "tsx src/detection/demo/cli.ts",
     "demo:detection:web": "tsx src/detection/demo/webCli.ts"
