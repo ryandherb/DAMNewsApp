@@ -81,7 +81,7 @@ export function Home() {
             <h1>Lecture Transcription</h1>
           </div>
         </header>
-        <div className="workspace">
+        <div className="workspace graph-paper">
           <p role="alert" className="error">
             This browser doesn't support live speech recognition. Please open
             this page in Chrome or Edge.
@@ -172,61 +172,63 @@ export function Home() {
         </div>
       </header>
 
-      <div className="workspace">
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <VisualStage state={visuals} dispatch={dispatchVisuals} />
-      </div>
+      <div className="desk">
+        <div className="workspace graph-paper">
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <VisualStage state={visuals} dispatch={dispatchVisuals} />
+        </div>
 
-      <section className="captions" aria-labelledby="captions-title">
-        <div className="captions-head">
-          <h2 id="captions-title">Live captions</h2>
-          {highlights && (
-            <p className="legend">
-              Key phrases: <mark className="hl hl-term">Term</mark>
-              <mark className="hl hl-formula">Formula</mark>
-            </p>
-          )}
-        </div>
-        <div
-          ref={transcriptRef}
-          className="captions-scroll"
-          style={{ fontSize: `${textSize}%` }}
-          aria-label="Transcript"
-          role="region"
-          tabIndex={0}
-          onScroll={handleScroll}
-        >
-          {empty && (
-            <p className="captions-placeholder">
-              {listening
-                ? "Waiting for speech…"
-                : "Press Start listening, then speak."}
-            </p>
-          )}
-          {/* Only final text is announced; interim words get revised constantly. */}
-          <div role="log" aria-live="polite" aria-relevant="additions">
-            {segments.map((segment, i) => (
-              <p
-                key={segment.id}
-                className={
-                  i === lastIndex && !interim ? "line line-latest" : "line"
-                }
-              >
-                <TranscriptText text={segment.text} enabled={highlights} />
+        <div className="notebook">
+          <div className="notebook-head">
+            <h2>Transcript</h2>
+            {highlights && (
+              <p className="legend">
+                <mark className="hl hl-term">Term</mark>
+                <mark className="hl hl-formula">Formula</mark>
               </p>
-            ))}
+            )}
           </div>
-          {interim && (
-            <p className="line interim" aria-hidden="true">
-              <TranscriptText text={interim} enabled={highlights} interim />
-            </p>
-          )}
+          <div
+            ref={transcriptRef}
+            className="notebook-page"
+            style={{ fontSize: `${textSize}%` }}
+            aria-label="Transcript"
+            role="region"
+            tabIndex={0}
+            onScroll={handleScroll}
+          >
+            {empty && (
+              <p className="line notebook-placeholder">
+                {listening
+                  ? "Waiting for speech…"
+                  : "Press Start listening, then speak."}
+              </p>
+            )}
+            {/* Only final text is announced; interim words get revised constantly. */}
+            <div role="log" aria-live="polite" aria-relevant="additions">
+              {segments.map((segment, i) => (
+                <p
+                  key={segment.id}
+                  className={
+                    i === lastIndex && !interim ? "line line-now" : "line"
+                  }
+                >
+                  <TranscriptText text={segment.text} enabled={highlights} />
+                </p>
+              ))}
+            </div>
+            {interim && (
+              <p className="line line-now interim" aria-hidden="true">
+                <TranscriptText text={interim} enabled={highlights} interim />
+              </p>
+            )}
+          </div>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

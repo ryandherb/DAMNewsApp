@@ -25,7 +25,7 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 ### Accessibility
 
 - Text size control, remembered between visits
-- Light and dark themes: match the device or pick one, remembered between visits. Live captions always show as white text on a solid black block, like broadcast captions
+- Light and dark themes: match the device or pick one, remembered between visits. The transcript is written on a ruled notebook page beside visuals drawn on graph paper
 - Text meets WCAG AAA contrast (7:1) in both themes; see [DESIGN.md](DESIGN.md) for the design system
 - Screen readers announce finished text only, not words still being revised
 - All controls work from the keyboard

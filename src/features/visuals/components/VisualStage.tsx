@@ -90,14 +90,18 @@ export function VisualStage({ state, dispatch }: Props) {
             </div>
 
             {/* key replays the arrival motion when the shown visual changes */}
-            <VisualFigure key={current.id} visual={current} />
+            <VisualFigure
+              key={current.id}
+              visual={current}
+              number={index + 1}
+            />
           </div>
 
           <div className="stage-side">
             <nav aria-label="Visual history">
               <h2>History</h2>
               <ol>
-                {history.map((visual) => {
+                {history.map((visual, i) => {
                   const isCurrent = visual.id === current.id;
                   return (
                     <li key={visual.id}>
@@ -111,6 +115,7 @@ export function VisualStage({ state, dispatch }: Props) {
                         <span className="icon-slot">
                           {isCurrent && <Icon name="current" />}
                         </span>
+                        <span className="fig-ref">Fig. {i + 1}</span>
                         {kindLabel(visual.kind)}: {visual.title}
                       </button>
                     </li>

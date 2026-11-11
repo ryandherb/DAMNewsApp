@@ -27,7 +27,11 @@ function Skeleton({ kind }: { kind: VisualKind }) {
         </>
       );
     case "equation":
-      return <text x="30" y="75" fontSize="40" fill="currentColor" stroke="none">f(x) = …</text>;
+      return (
+        <text x="30" y="75" fontSize="40" fill="currentColor" stroke="none">
+          f(x) = …
+        </text>
+      );
     case "table":
       return (
         <>
@@ -86,12 +90,19 @@ function assertNever(x: never): never {
   throw new Error(`Unhandled visual kind: ${String(x)}`);
 }
 
-export function VisualFigure({ visual }: { visual: PrototypeVisual }) {
+interface VisualFigureProps {
+  visual: PrototypeVisual;
+  /** 1-based position in this lecture's history, shown like a lab-notebook figure number. */
+  number: number;
+}
+
+export function VisualFigure({ visual, number }: VisualFigureProps) {
   return (
     <figure className="visual-figure">
       {/* Caption first: the title and text description lead, the drawing supports them. */}
       <figcaption>
         <strong className="visual-title">
+          <span className="fig-number">Fig. {number}</span>{" "}
           <span className="visual-kind">{kindLabel(visual.kind)}: </span>
           {visual.title}
         </strong>

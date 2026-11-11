@@ -1,56 +1,57 @@
 # Design
 
-The look is **Open Caption**: captions the way deaf and hard-of-hearing viewers already read them on broadcast TV. The tokens live in `src/App.css`. Product context lives in [PRODUCT.md](PRODUCT.md).
+The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are drafted onto graph paper, and the transcript is written on a ruled notebook page with a red margin. The tokens live in `src/App.css`. Product context lives in [PRODUCT.md](PRODUCT.md).
 
 ## Principles
 
-- **The caption block is the signature.** It's solid black with white type and a 6px yellow top edge, and it looks the same in light and dark themes. Use it only for live speech, or (on sign-in) to state what the product does.
+- **The paper is decoration and stays faint.** The quadrille grid (`--grid`, `--grid-major`) and the notebook rules (`--ruled`) never carry meaning and never compete with text.
+  - Text that sits on graph paper gets a solid patch: figure captions, the position counter, section headings, and the empty state.
 - **AAA text contrast everywhere.** Every text token meets 7:1 on the surface it sits on. Structural lines meet at least 3:1.
+- **Ink blue (amber in dark) means "press me".** It's used only on the primary action and links.
 - **Never rely on one cue.** State is shown by shape, text, or position as well as tone:
-  - Live status is a solid dot; stopped is a hollow ring.
+  - Live status is a solid red dot; stopped is a hollow ring.
   - Disabled buttons get a dashed edge.
   - Toggles and the current item invert, and the current item also gets a drawn marker.
-  - Interim caption words get a dashed underline.
-  - Terms are yellow-backed and bold; formulas are boxed monospace.
+  - Interim words get a dashed underline.
+  - Terms are highlighter-marked and bold; formulas are boxed monospace.
 - **The student controls presentation.** Text size (100–400%), highlighting, and theme (match device, light, dark) all persist.
 
 ## Color tokens
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--ground` | `#f4f4f0` | `#0d0d0d` | page background |
-| `--panel` | `#ffffff` | `#171717` | top bar, figure, buttons |
-| `--ink` | `#000000` | `#ffffff` | text |
-| `--ink-2` | `#2e2e2e` | `#d4d4d4` | secondary text |
-| `--rule` | `#000000` | `#a3a3a3` | 2–3px structure lines |
-| `--rule-soft` | `#6b6b6b` | `#737373` | 1px dividers, empty-state dash |
-| `--primary-bg` | `#000000` | `#ffd60a` | the one primary action (Start/Stop, Sign in) |
-| `--selected-bg` | `#000000` | `#ffffff` | pressed toggles, current item |
-| `--focus` | `#000000` | `#ffd60a` | 4px focus ring, 3px offset |
-
-These caption tokens are the same in both themes:
-
-| Token | Value | Use |
-|---|---|---|
-| `--cap-bg` | `#000` | caption background |
-| `--cap-fg` | `#fff` | newest caption line and interim words |
-| `--cap-old` | `#c9c9c9` | earlier caption lines |
-| `--cap-edge`, `--mark-bg` | `#ffd60a` | top edge, region label, key-phrase marks |
-
-Yellow is never used as text on a light background.
+| `--ground` | `#e6f0dc` | `#0e1511` | engineering-pad green, under the grid |
+| `--grid` / `--grid-major` | `#cfe0c3` / `#b8cfa9` | `#18251d` / `#22362a` | quadrille, heavier every 5th cell |
+| `--paper` | `#fbfdf8` | `#131c16` | notebook page, top bar, buttons, caption patches |
+| `--ink` | `#0b1a10` | `#eef5ea` | text |
+| `--ink-2` | `#2b3a30` | `#c3d1c6` | secondary text, earlier transcript lines |
+| `--rule` | `#0b1a10` | `#9db3a2` | 2–3px structure lines |
+| `--ruled` | `#b9cce4` | `#233547` | notebook lines |
+| `--margin` | `#c8102e` | `#ff6b6b` | notebook margin rule, live dot, current-line dot |
+| `--action` | `#0a2a8c` | `#ffc940` | primary action and links only |
+| `--selected-bg` | `#0b1a10` | `#eef5ea` | pressed toggles, current history item |
+| `--highlight` | `#fff06a` | `#5a4a00` | highlighter on terms and text selection |
+| `--focus` | `#0a2a8c` | `#ffc940` | 4px focus ring, 3px offset |
 
 ## Type
 
-- **Faces.** Atkinson Hyperlegible Next for everything (drawn by the Braille Institute for low-vision readers). Atkinson Hyperlegible Mono for data only: counters, the text-size value, formulas, and demo credentials. Both load from Google Fonts in `index.html`, with a system-ui fallback.
+- **Faces.** Atkinson Hyperlegible Next for everything (drawn by the Braille Institute for low-vision readers). Atkinson Hyperlegible Mono for figure numbers, counters, the text-size value, formulas, and demo credentials. Both load from Google Fonts in `index.html`, with a system-ui fallback.
 - **Product UI.** Fixed rem sizes. Buttons are 1.0625rem/600, the primary is 800, and visual titles are 1.5–2rem/800.
-- **Captions.** Captions are sized by the user (base 1rem × text size %), weight 600, line-height 1.3, and capped at 48ch per line.
+- **Transcript.** Sized by the user (base 1rem × text size %). Line-height is `--line: 1.6em`, and the notebook rules are drawn at the same `--line`, so text stays on the rules at every size. Lines are capped at 48ch.
+
+## Layout
+
+- **Desktop.** A top bar, then the desk: the graph-paper stage (1.5fr) beside the notebook column (at least 20rem). A 3px ink line between them comes from the grid gap.
+- **Under 56rem.** The stage stacks above the notebook, which takes 45% of viewport height.
+- **Under 48rem.** Display options (highlight, text size, theme, clear) fold behind a **Display** button using `aria-expanded`. The visual toolbar goes icon-only, keeping its text as the accessible name.
 
 ## Components
 
-- **Buttons.** At least a 3rem target, 2px rule, 0.5rem radius. Icon plus text, using the stroke icons in `src/components/Icon.tsx` (24px grid, 2.25 stroke). Below 48rem, the visual toolbar shows icons only; its text stays as the accessible name.
-- **Top bar.** Shows the brand and live status, then the display options (highlight, text size, theme, clear), then the primary action. Below 48rem, the display options fold behind a **Display** button using `aria-expanded`.
-- **Visual stage.** The figure panel (3px rule) leads with its title and text description, and the drawing follows. History and Pinned sit in a 15–20rem side column, which stacks below the figure under 56rem.
-- **Caption block.** Takes 40% of viewport height on desktop and 42% on phones, scrolls internally, and auto-follows the newest line unless the user scrolls up.
+- **Buttons.** At least a 3rem target, 2px rule, 0.375rem radius. Icon plus text, using the stroke icons in `src/components/Icon.tsx` (24px grid, 2.25 stroke).
+- **Figure.** A 3px ink frame drawn on the graph paper. The caption comes first, on a paper patch: a `Fig. N` mono tag, then the kind and title, then the text description. Equations sit on a paper patch; other drawings sit straight on the grid.
+- **History and Pinned.** Shown below the figure, with each history item prefixed by its figure number.
+- **Notebook.** A red margin rule at 2.4rem (2rem on phones). The current line is full ink, weight 600, with a red dot on the margin. Earlier lines use `--ink-2`.
+- **Sign-in.** A notebook card laid on the pad. Its masthead is ruled, with the margin rule and highlighter marks.
 
 ## Motion
 

@@ -32,10 +32,10 @@ export default function Auth() {
     const text = copy[mode];
 
     return (
-        <main className="auth">
+        <main className="auth graph-paper">
             <section className="auth-card" aria-labelledby="auth-title">
-                <div className="auth-caption">
-                    <p>Lecture Transcription</p>
+                <div className="auth-masthead">
+                    <p className="auth-brand">Lecture Transcription</p>
                     <p className="auth-tagline">
                         Live captions and the <mark>graphs</mark>, <mark>equations</mark> and
                         timelines from every lecture, at your text size.

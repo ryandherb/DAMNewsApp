@@ -15,23 +15,25 @@ Constraints: AAA text contrast in both themes, text size up to 400%, keyboard an
 
 ## Direction contract
 
-FORM: Open Caption, broadcast open captions and roll-up caption blocks. Pick card. seed:08ccff04589a7bb4
+FORM: Engineering Pad, green engineering computation pads and quadrille lab notebooks. The user switched to the rolled card after first building Open Caption. seed:08ccff04589a7bb4
 
-THESIS: Captions the way deaf viewers already read them. The transcript is a solid black caption block, the same in both themes, rolling up at giant size along the bottom of the screen, with the visual stage above it. This rejects the category default of two equal side-by-side panels behind a side rail.
+THESIS: The lecture is a lab notebook. Visuals are drafted onto graph paper as they're spoken, and the transcript is written on a ruled notebook page beside them. This rejects the category's flat two-panel dashboard.
 
 OWN-WORLD:
-- Off-white ground (#f4f4f0) in light, near-black (#0d0d0d) in dark. White or #161616 panels with 3px ink rules.
-- The caption block is pure #000 with white Atkinson Hyperlegible Next type and a yellow (#ffd60a) top edge.
-- Yellow marks key phrases inside the captions and live state. Elsewhere, black primary buttons in light and yellow in dark.
-- One family: Atkinson Hyperlegible Next, chosen because it was designed for low-vision readers.
+- Light: pale green engineering-pad ground with a faint quadrille grid. The notebook page is near-white with blue ruled lines and a red margin rule. Ink is near-black green.
+- Ink blue appears only on things you can press.
+- A yellow highlighter marks terms, and formulas are boxed in mono.
+- Dark: a night pad (near-black green, faint grid) with an amber accent.
+- Type: Atkinson Hyperlegible Next, plus Mono for figure numbers and data.
 
-STORY: The student sees that the app is live, reads the newest caption line, then glances up at the visual it refers to.
+STORY: The student sees the newest line on the notebook page, marked by a dot in the red margin, and the numbered figure being drawn on the graph paper beside it.
 
 FIRST VIEWPORT:
-- A top bar holds the name, the live status, start/stop, text size, and highlight controls.
-- The visual stage fills the middle: the figure on the left, history and pinned items on the right.
-- The caption block spans the full width at the bottom, about 40% of the height. The newest final line is brightest, older lines are dimmer, and interim words get a dashed underline.
+- A top bar holds the name, the live status, and the controls.
+- On the left, the stage on graph paper: a figure numbered "Fig. 4" with its title and description, then the drawing, then history and pinned items.
+- On the right, the notebook column: ruled lines that scale with text size, and a red margin rule with a live-line dot.
+- On phones, the stage sits above the notebook.
 
-SIGNATURE: The roll-up caption block. On the sign-in page, its header is a small caption block that states what the product does.
+SIGNATURE: The ruled notebook transcript, whose lines stay aligned at every text size, plus numbered figures on the graph-paper stage.
 
-RISK: Familiar. It earns its place through craft and type, not novelty.
+RISK: The grid and rules must stay faint enough to never compete with text.

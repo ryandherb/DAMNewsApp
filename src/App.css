@@ -1,62 +1,68 @@
 /*
-  Open Caption: captions the way deaf viewers already read them. The caption block
-  is solid black with white type in BOTH themes; everything else follows the theme.
-  Every text token below meets 7:1 (AAA) on the surface it sits on.
+  Engineering Pad: the lecture as a lab notebook. Visuals are drafted onto graph
+  paper; the transcript is written on a ruled notebook page with a red margin.
+  Grid and ruled lines are decoration only and stay faint; every text token meets
+  7:1 (AAA) on the surface it sits on. Ink blue (amber in dark) marks only things
+  you can press.
 */
 
 :root {
   color-scheme: light;
-  --ground: #f4f4f0;
-  --panel: #ffffff;
-  --ink: #000000;
-  --ink-2: #2e2e2e; /* secondary text, 13:1 on panel */
-  --rule: #000000; /* 3px structure lines */
-  --rule-soft: #6b6b6b; /* 1px dividers, 5:1 */
-  --primary-bg: #000000;
-  --primary-fg: #ffffff;
-  --primary-hover: #333333;
-  --hover: #e8e8e2;
-  --selected-bg: #000000;
-  --selected-fg: #ffffff;
-  --focus: #000000;
+  --ground: #e6f0dc; /* engineering-pad green */
+  --grid: #cfe0c3;
+  --grid-major: #b8cfa9;
+  --paper: #fbfdf8; /* notebook page, panels */
+  --ink: #0b1a10;
+  --ink-2: #2b3a30;
+  --rule: #0b1a10;
+  --rule-soft: #5f6f63;
+  --ruled: #b9cce4; /* notebook lines */
+  --margin: #c8102e; /* notebook margin rule, live dot */
+  --action: #0a2a8c;
+  --action-fg: #ffffff;
+  --action-hover: #163a9e;
+  --hover: #eef4e8;
+  --selected-bg: #0b1a10;
+  --selected-fg: #fbfdf8;
+  --focus: #0a2a8c;
+  --highlight: #fff06a;
+  --highlight-fg: #0b1a10;
   --error-bg: #fde8e8;
   --error-fg: #7a0000;
-
-  /* Caption block: identical in light and dark. */
-  --cap-bg: #000000;
-  --cap-fg: #ffffff;
-  --cap-old: #c9c9c9; /* earlier lines, 12:1 on black */
-  --cap-edge: #ffd60a;
-  --mark-bg: #ffd60a;
-  --mark-fg: #000000;
 
   --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system,
     "Segoe UI", Roboto, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --radius: 0.5rem;
+  --radius: 0.375rem;
+  --cell: 1.5rem;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   font-family: var(--font);
-  font-size: 100%;
   line-height: 1.45;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --ground: #0d0d0d;
-    --panel: #171717;
-    --ink: #ffffff;
-    --ink-2: #d4d4d4;
-    --rule: #a3a3a3;
-    --rule-soft: #737373;
-    --primary-bg: #ffd60a;
-    --primary-fg: #000000;
-    --primary-hover: #ffe34d;
-    --hover: #262626;
-    --selected-bg: #ffffff;
-    --selected-fg: #000000;
-    --focus: #ffd60a;
+    --ground: #0e1511;
+    --grid: #18251d;
+    --grid-major: #22362a;
+    --paper: #131c16;
+    --ink: #eef5ea;
+    --ink-2: #c3d1c6;
+    --rule: #9db3a2;
+    --rule-soft: #6c8273;
+    --ruled: #233547;
+    --margin: #ff6b6b;
+    --action: #ffc940;
+    --action-fg: #0b1a10;
+    --action-hover: #ffd66e;
+    --hover: #1b2820;
+    --selected-bg: #eef5ea;
+    --selected-fg: #0e1511;
+    --focus: #ffc940;
+    --highlight: #5a4a00;
+    --highlight-fg: #fff6c2;
     --error-bg: #3d0000;
     --error-fg: #ffd2d2;
   }
@@ -64,19 +70,25 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ground: #0d0d0d;
-  --panel: #171717;
-  --ink: #ffffff;
-  --ink-2: #d4d4d4;
-  --rule: #a3a3a3;
-  --rule-soft: #737373;
-  --primary-bg: #ffd60a;
-  --primary-fg: #000000;
-  --primary-hover: #ffe34d;
-  --hover: #262626;
-  --selected-bg: #ffffff;
-  --selected-fg: #000000;
-  --focus: #ffd60a;
+  --ground: #0e1511;
+  --grid: #18251d;
+  --grid-major: #22362a;
+  --paper: #131c16;
+  --ink: #eef5ea;
+  --ink-2: #c3d1c6;
+  --rule: #9db3a2;
+  --rule-soft: #6c8273;
+  --ruled: #233547;
+  --margin: #ff6b6b;
+  --action: #ffc940;
+  --action-fg: #0b1a10;
+  --action-hover: #ffd66e;
+  --hover: #1b2820;
+  --selected-bg: #eef5ea;
+  --selected-fg: #0e1511;
+  --focus: #ffc940;
+  --highlight: #5a4a00;
+  --highlight-fg: #fff6c2;
   --error-bg: #3d0000;
   --error-fg: #ffd2d2;
 }
@@ -89,14 +101,14 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  caret-color: var(--ink);
+  caret-color: var(--action);
   scrollbar-color: var(--rule-soft) transparent;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--mark-bg);
-  color: var(--mark-fg);
+  background: var(--highlight);
+  color: var(--highlight-fg);
 }
 
 h1,
@@ -122,13 +134,20 @@ h2 {
   height: 1.25em;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* Quadrille: minor cells with a heavier line every fifth, like an engineering pad. */
+.graph-paper {
+  background-color: var(--ground);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:
+    calc(var(--cell) * 5) calc(var(--cell) * 5),
+    calc(var(--cell) * 5) calc(var(--cell) * 5),
+    var(--cell) var(--cell),
+    var(--cell) var(--cell);
+  background-attachment: local;
 }
 
 /* ---------- Buttons ---------- */
@@ -143,7 +162,7 @@ button {
   padding: 0.5rem 1rem;
   border: 2px solid var(--rule);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 1.0625rem;
@@ -165,15 +184,15 @@ button:active:not(:disabled) {
 }
 
 button.primary {
-  border-color: var(--primary-bg);
-  background: var(--primary-bg);
-  color: var(--primary-fg);
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--action-fg);
   font-weight: 800;
 }
 
 button.primary:hover:not(:disabled) {
-  border-color: var(--primary-hover);
-  background: var(--primary-hover);
+  border-color: var(--action-hover);
+  background: var(--action-hover);
 }
 
 /* Disabled reads by shape (dashed edge) as well as tone. */
@@ -184,7 +203,7 @@ button:disabled {
   opacity: 0.75;
 }
 
-/* Toggles invert when on, and keep a check-style text cue in their label. */
+/* Toggles invert when on. */
 button[aria-pressed="true"],
 button[aria-expanded="true"] {
   border-color: var(--selected-bg);
@@ -211,7 +230,7 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 
 .app {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
 }
 
@@ -222,7 +241,7 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   gap: 0.75rem 1rem;
   padding: 0.75rem clamp(1rem, 3vw, 2rem);
   border-bottom: 3px solid var(--rule);
-  background: var(--panel);
+  background: var(--paper);
 }
 
 .brand {
@@ -249,7 +268,7 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   font-weight: 800;
 }
 
-/* Hollow ring when stopped, solid when live: shape, not color. */
+/* Hollow ring when stopped, solid red dot when live: shape, not color. */
 .dot {
   width: 0.875rem;
   height: 0.875rem;
@@ -258,7 +277,8 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 }
 
 .dot-on {
-  background: currentColor;
+  border-color: var(--margin);
+  background: var(--margin);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -278,6 +298,15 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+.options-toggle {
+  display: none;
+}
+
+/* On wide screens the options are just part of the toolbar row. */
+.display-options {
+  display: contents;
 }
 
 .text-size {
@@ -306,6 +335,15 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   text-align: center;
 }
 
+/* Graph-paper stage on the left, notebook page on the right. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(20rem, 1fr);
+  gap: 3px; /* the ink line between pad and notebook */
+  min-height: 0;
+  background: var(--rule);
+}
+
 .workspace {
   min-height: 0;
   padding: clamp(0.75rem, 2vw, 1.5rem) clamp(1rem, 3vw, 2rem);
@@ -320,10 +358,9 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 }
 
 .stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
-  gap: 1.5rem;
-  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .stage-main {
@@ -342,22 +379,23 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 
 .stage-position {
   margin-inline: 0.5rem auto;
+  padding: 0.25rem 0.5rem;
+  background: var(--ground);
   font-family: var(--mono);
   font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+/* The drawing sits straight on the graph paper; the caption gets a solid patch. */
 .visual-figure {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 1rem;
   margin: 0;
-  padding: clamp(1rem, 2.5vw, 1.75rem);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
   border: 3px solid var(--rule);
   border-radius: var(--radius);
-  background: var(--panel);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -377,14 +415,32 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
+  align-self: flex-start;
   max-width: 65ch;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--paper);
 }
 
 .visual-title {
   font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.015em;
+}
+
+.fig-number {
+  display: inline-block;
+  margin-right: 0.25em;
+  padding: 0.1em 0.45em;
+  border-radius: 0.2em;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.6em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: 0.25em;
 }
 
 .visual-kind {
@@ -399,13 +455,17 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 
 .visual-skeleton {
   width: 100%;
-  max-height: 22rem;
+  max-height: 20rem;
   padding: 0.5rem;
 }
 
 .visual-equation,
 .visual-equation-error {
-  padding: 1.25rem 0;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--paper);
 }
 
 .visual-equation {
@@ -414,14 +474,21 @@ button[aria-expanded="true"]:hover:not(:disabled) {
 }
 
 .stage-side {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem 1.5rem;
+  min-width: 0;
+}
+
+.stage-side nav {
   min-width: 0;
 }
 
 .stage-side h2 {
+  display: inline-block;
   margin-bottom: 0.5rem;
+  padding: 0 0.25rem;
+  background: var(--ground);
   font-size: 1.125rem;
   font-weight: 800;
 }
@@ -447,6 +514,12 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   width: 1.25em;
 }
 
+.fig-ref {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 /* Current item is inverted AND carries a drawn marker, so it never relies on color. */
 .stage-side button[aria-current="true"] {
   border-color: var(--selected-bg);
@@ -467,6 +540,11 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   border-radius: var(--radius);
 }
 
+.stage-empty > * {
+  padding: 0.25rem 0.5rem;
+  background: var(--ground);
+}
+
 .stage-empty h2 {
   font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
   font-weight: 800;
@@ -478,361 +556,150 @@ button[aria-expanded="true"]:hover:not(:disabled) {
   color: var(--ink-2);
 }
 
+.stage-empty button {
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+}
+
 .placeholder {
   color: var(--ink-2);
 }
 
-@media (max-width: 56rem) {
-  .stage {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.stage-side .placeholder {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  background: var(--ground);
 }
 
-/* ---------- Caption block (the signature) ---------- */
+/* ---------- Notebook transcript (the signature) ---------- */
 
-.captions {
+.notebook {
   display: flex;
   flex-direction: column;
-  height: clamp(13rem, 40dvh, 34rem);
-  border-top: 6px solid var(--cap-edge);
-  background: var(--cap-bg);
-  color: var(--cap-fg);
-  --focus: var(--cap-edge);
-  --ink: var(--cap-fg);
+  min-height: 0;
+  background: var(--paper);
 }
 
-.captions-head {
+.notebook-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
-  padding: 0.75rem clamp(1rem, 3vw, 2rem) 0;
-  font-size: 1rem;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1.25rem 0.75rem 3.25rem;
+  border-bottom: 2px solid var(--margin);
 }
 
-.captions-head h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--cap-edge);
-  font-size: 1rem;
+.notebook-head h2 {
+  font-size: 1.125rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .legend {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.5rem;
-  color: var(--cap-old);
-}
-
-.captions-scroll {
-  flex: 1;
-  min-height: 0;
-  padding: 0.5rem clamp(1rem, 3vw, 2rem) 1rem;
-  overflow-y: auto;
-  scrollbar-color: #6b6b6b transparent;
-}
-
-.captions-scroll .line {
-  max-width: 48ch;
-  margin-bottom: 0.35em;
-  color: var(--cap-old);
-  font-size: 1em;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-/* Newest finished line is full white; older ones step back. */
-.captions-scroll .line-latest {
-  color: var(--cap-fg);
-}
-
-.captions-placeholder {
-  color: var(--cap-old);
-  font-size: 1em;
-}
-
-/* Interim words are provisional: dashed underline as well as tone. */
-.captions-scroll .interim {
-  color: var(--cap-fg);
-  text-decoration: underline dashed 0.06em;
-  text-underline-offset: 0.25em;
+  font-size: 0.9375rem;
 }
 
 /*
-  Key phrases differ by shape, not color alone: terms are yellow-backed bold,
-  formulas are monospace and boxed.
+  Ruled lines are sized in em, so they track the student's text size and every
+  line of text always sits on a rule. The red margin is in rem and never moves.
+*/
+.notebook-page {
+  --line: 1.6em;
+  flex: 1;
+  min-height: 0;
+  padding: calc(var(--line) * 0.5) 1.25rem var(--line) 3.25rem;
+  overflow-y: auto;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 2.4rem,
+      var(--margin) 2.4rem,
+      var(--margin) calc(2.4rem + 2px),
+      transparent calc(2.4rem + 2px)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--line) - 1px),
+      var(--ruled) calc(var(--line) - 1px),
+      var(--ruled) var(--line)
+    );
+  background-position:
+    0 0,
+    0 calc(var(--line) * 0.5);
+  background-attachment: local;
+  line-height: var(--line);
+}
+
+.notebook-page .line {
+  position: relative;
+  max-width: 48ch;
+  color: var(--ink-2);
+  font-size: 1em;
+  font-weight: 400;
+}
+
+/* The line being written now is full ink with a dot on the margin rule. */
+.notebook-page .line-now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.notebook-page .line-now::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--line) / 2 - 0.3rem);
+  left: -1.15rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--margin);
+}
+
+.notebook-placeholder {
+  color: var(--ink-2);
+}
+
+/* Interim words are provisional: dashed underline as well as tone. */
+.notebook-page .interim {
+  text-decoration: underline dashed 0.06em;
+  text-underline-offset: 0.2em;
+}
+
+/*
+  Key phrases differ by shape, not color alone: terms are highlighter-marked and
+  bold, formulas are boxed monospace. Outlines, not borders, so lines stay on the rules.
 */
 .hl {
   padding: 0 0.15em;
   border-radius: 0.15em;
-  background: var(--mark-bg);
-  color: var(--mark-fg);
+  color: inherit;
 }
 
 .hl-term {
+  background: var(--highlight);
+  color: var(--highlight-fg);
   font-weight: 800;
 }
 
 .hl-formula {
-  outline: 2px solid var(--mark-bg);
+  outline: 2px solid currentColor;
   outline-offset: 0;
   background: transparent;
-  color: var(--mark-bg);
   font-family: var(--mono);
 }
 
-.legend .hl {
-  font-size: 0.9375rem;
-}
-
-/* ---------- Auth ---------- */
-
-.auth {
-  display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  padding: 1.5rem 1rem;
-}
-
-.auth-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 30rem;
-  overflow: hidden;
-  border: 3px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--panel);
-}
-
-.auth-caption {
-  padding: 1.25rem 1.75rem 1.5rem;
-  border-top: 6px solid var(--cap-edge);
-  background: var(--cap-bg);
-  color: var(--cap-fg);
-}
-
-.auth-caption p {
-  color: var(--cap-old);
-  font-size: 1.0625rem;
-  font-weight: 800;
-}
-
-.auth-caption .auth-tagline {
-  margin-top: 0.5rem;
-  color: var(--cap-fg);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.auth-tagline mark {
-  padding: 0 0.15em;
-  border-radius: 0.15em;
-  background: var(--mark-bg);
-  color: var(--mark-fg);
-}
-
-.auth-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 1.75rem;
-}
-
-.auth-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.auth-header h1 {
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-}
-
-.auth-subtitle {
-  color: var(--ink-2);
-  font-size: 1.125rem;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.field label {
-  font-size: 1.125rem;
-  font-weight: 800;
-}
-
-.field input {
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.875rem;
-  border: 2px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.125rem;
-}
-
-.field input::placeholder {
-  color: var(--ink-2);
-  opacity: 1;
-}
-
-.field input:focus-visible {
-  outline-offset: 2px;
-}
-
-.field-hint {
-  color: var(--ink-2);
-  font-size: 1rem;
-}
-
-/* Toggle sits inside the input's border so the pair reads as one control. */
-.password-input {
-  position: relative;
-}
-
-.password-input input {
-  padding-right: 5.5rem;
-}
-
-.password-toggle {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
-  min-height: 2.65rem;
-  padding: 0.25rem 0.875rem;
-  border-width: 0;
-  font-size: 1rem;
-}
-
-.password-toggle[aria-pressed="true"] {
-  background: var(--panel);
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.auth-submit {
-  width: 100%;
-  min-height: 3.5rem;
-  font-size: 1.1875rem;
-}
-
-.auth-demo {
-  color: var(--ink-2);
-  font-size: 1rem;
-  text-align: center;
-}
-
-.auth-demo code {
-  color: var(--ink);
-  font-family: var(--mono);
-}
-
-.auth-switch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule-soft);
-  font-size: 1.125rem;
-}
-
-/* Text-style button; keeps the 3rem target and an underline so it isn't color-only. */
-.link-button {
-  padding: 0.25rem 0.5rem;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 800;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-}
-
-@media (max-width: 30rem) {
-  .auth {
-    place-items: start center;
-    padding: 0;
+@media (max-width: 56rem) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 45dvh);
   }
-
-  .auth-card {
-    border: none;
-    border-radius: 0;
-  }
-
-  .auth-body {
-    padding: 1.25rem 1rem 2rem;
-  }
-}
-
-/* ---------- Not found ---------- */
-
-.notfound {
-  display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  padding: 1.5rem;
-}
-
-.notfound > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1rem;
-  max-width: 32rem;
-}
-
-.notfound h1 {
-  font-size: 2rem;
-  font-weight: 800;
-}
-
-.notfound p {
-  font-size: 1.25rem;
-  color: var(--ink-2);
-}
-
-.notfound a {
-  color: var(--ink);
-  font-size: 1.125rem;
-  font-weight: 800;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
 }
 
 /* ---------- Narrow screens ---------- */
-
-.options-toggle {
-  display: none;
-}
-
-/* On wide screens the options are just part of the toolbar row. */
-.display-options {
-  display: contents;
-}
 
 @media (max-width: 48rem) {
   .topbar {
@@ -892,7 +759,284 @@ button[aria-expanded="true"]:hover:not(:disabled) {
     margin-inline: 0.25rem auto;
   }
 
-  .captions {
-    height: 42dvh;
+  .notebook-head,
+  .notebook-page {
+    padding-left: 2.75rem;
   }
+
+  .notebook-page {
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent 2rem,
+        var(--margin) 2rem,
+        var(--margin) calc(2rem + 2px),
+        transparent calc(2rem + 2px)
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--line) - 1px),
+        var(--ruled) calc(var(--line) - 1px),
+        var(--ruled) var(--line)
+      );
+  }
+
+  .notebook-page .line-now::before {
+    left: -1.05rem;
+  }
+}
+
+/* ---------- Auth ---------- */
+
+.auth {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1.5rem 1rem;
+}
+
+/* The card is a notebook page laid on the graph-paper pad. */
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 30rem;
+  overflow: hidden;
+  border: 3px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 0.75rem 2rem -1rem rgb(11 26 16 / 0.35);
+}
+
+.auth-masthead {
+  --line: 2rem;
+  padding: 1rem 1.75rem calc(var(--line) * 0.5) 3.25rem;
+  border-bottom: 2px solid var(--rule);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 2.4rem,
+      var(--margin) 2.4rem,
+      var(--margin) calc(2.4rem + 2px),
+      transparent calc(2.4rem + 2px)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--line) - 1px),
+      var(--ruled) calc(var(--line) - 1px),
+      var(--ruled) var(--line)
+    );
+  background-position:
+    0 0,
+    0 1rem;
+  line-height: var(--line);
+}
+
+.auth-masthead .auth-brand {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.auth-tagline {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.auth-tagline mark {
+  padding: 0 0.15em;
+  border-radius: 0.15em;
+  background: var(--highlight);
+  color: var(--highlight-fg);
+}
+
+.auth-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.75rem;
+}
+
+.auth-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.auth-header h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.auth-subtitle {
+  color: var(--ink-2);
+  font-size: 1.125rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.field label {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.field input {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.875rem;
+  border: 2px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+.field input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.field input:focus-visible {
+  outline-offset: 2px;
+}
+
+.field-hint {
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+
+/* Toggle sits inside the input's border so the pair reads as one control. */
+.password-input {
+  position: relative;
+}
+
+.password-input input {
+  padding-right: 5.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  min-height: 2.65rem;
+  padding: 0.25rem 0.875rem;
+  border-width: 0;
+  font-size: 1rem;
+}
+
+.password-toggle[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 3.5rem;
+  font-size: 1.1875rem;
+}
+
+.auth-demo {
+  color: var(--ink-2);
+  font-size: 1rem;
+  text-align: center;
+}
+
+.auth-demo code {
+  color: var(--ink);
+  font-family: var(--mono);
+}
+
+.auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 1.125rem;
+}
+
+/* Text-style button; keeps the 3rem target and an underline so it isn't color-only. */
+.link-button {
+  padding: 0.25rem 0.5rem;
+  border: none;
+  background: transparent;
+  color: var(--action);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 30rem) {
+  .auth {
+    place-items: start center;
+    padding: 0;
+  }
+
+  .auth-card {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .auth-body {
+    padding: 1.25rem 1rem 2rem;
+  }
+}
+
+/* ---------- Not found ---------- */
+
+.notfound {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1.5rem;
+}
+
+.notfound > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 32rem;
+  padding: 2rem;
+  border: 3px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.notfound h1 {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.notfound p {
+  font-size: 1.25rem;
+  color: var(--ink-2);
+}
+
+.notfound a {
+  color: var(--action);
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
