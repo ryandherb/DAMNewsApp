@@ -14,24 +14,27 @@ The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are draf
   - Toggles and the current item invert, and the current item also gets a drawn marker.
   - Interim words get a dashed underline.
   - Terms are bold with a heavy underline; formulas are boxed monospace.
-- **The student controls presentation.** Text size (100–400%), highlighting, and theme (match device, light, dark) all persist.
+- **Light by default, dark on request.** Everyone starts on the white graph-paper look, whatever their device's dark-mode setting. The **Dark mode** toggle (`aria-pressed`) switches to a charcoal pad, sets `<html data-theme="dark">`, and is remembered.
+- **The student controls presentation.** Text size (100–400%), highlighting, and dark mode persist.
 
 ## Color tokens
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--ground` | `#fafaf8` | `#121212` | graph paper, under the grid |
-| `--grid` / `--grid-major` | `#dededa` / `#c6c6c0` | `#1f1f1f` / `#2b2b2b` | quadrille, heavier every 5th cell |
-| `--paper` | `#ffffff` | `#181818` | notebook page, top bar, buttons, caption patches |
-| `--ink` | `#111111` | `#f2f2f2` | text |
-| `--ink-2` | `#333333` | `#cccccc` | secondary text, earlier transcript lines |
-| `--rule` | `#111111` | `#a8a8a8` | 2–3px structure lines |
-| `--ruled` | `#cfcfca` | `#2e2e2e` | notebook lines |
-| `--margin` | `#c8102e` | `#ff6b6b` | notebook margin rule, live dot, current-line dot |
-| `--action` | `#0a2a8c` | `#ffc940` | primary action and links only |
-| `--selected-bg` | `#111111` | `#f2f2f2` | pressed toggles, current history item |
-| `--highlight` | `#fff06a` | `#5a4a00` | text selection |
-| `--focus` | `#0a2a8c` | `#ffc940` | 4px focus ring, 3px offset |
+Light values are below. Dark mode overrides the same tokens under `:root[data-theme="dark"]` in `src/App.css`: charcoal `#121212` paper, `#f2f2f2` ink, and amber `#ffc940` for actions and focus.
+
+| Token | Light | Use |
+|---|---|---|
+| `--ground` | `#fafaf8` | graph paper, under the grid |
+| `--grid` / `--grid-major` | `#dededa` / `#c6c6c0` | quadrille, heavier every 5th cell |
+| `--paper` | `#ffffff` | notebook page, top bar, buttons, caption patches |
+| `--ink` | `#111111` | text |
+| `--ink-2` | `#333333` | secondary text, earlier transcript lines |
+| `--rule` | `#111111` | 2–3px structure lines |
+| `--ruled` | `#cfcfca` | notebook lines |
+| `--margin` | `#c8102e` | notebook margin rule, live dot, current-line dot |
+| `--action` | `#0a2a8c` | primary action and links only |
+| `--selected-bg` | `#111111` | pressed toggles, current history item |
+| `--highlight` | `#fff06a` | text selection |
+| `--focus` | `#0a2a8c` | 4px focus ring, 3px offset |
 
 ## Type
 
@@ -43,7 +46,7 @@ The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are draf
 
 - **Desktop.** A top bar, then the desk: the graph-paper stage (1.5fr) beside the notebook column (at least 20rem). A 3px ink line between them comes from the grid gap.
 - **Under 56rem.** The stage stacks above the notebook, which takes 45% of viewport height.
-- **Under 48rem.** Display options (highlight, text size, theme, clear) fold behind a **Display** button using `aria-expanded`. The visual toolbar goes icon-only, keeping its text as the accessible name.
+- **Under 48rem.** Display options (highlight, text size, dark mode, clear) fold behind a **Display** button using `aria-expanded`. The visual toolbar goes icon-only, keeping its text as the accessible name.
 
 ## Components
 

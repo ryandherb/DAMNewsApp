@@ -3,7 +3,8 @@
   graph paper; the transcript is written on a ruled notebook page with a red margin.
   Grid and ruled lines are decoration only and stay faint; every text token meets
   7:1 (AAA) on the surface it sits on. Ink blue (amber in dark) marks only things
-  you can press.
+  you can press. Light is the default for everyone; dark is opt-in from the
+  Theme toggle and ignores the device's own setting.
 */
 
 :root {
@@ -41,33 +42,7 @@
   line-height: 1.45;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --ground: #121212;
-    --grid: #1f1f1f;
-    --grid-major: #2b2b2b;
-    --paper: #181818;
-    --ink: #f2f2f2;
-    --ink-2: #cccccc;
-    --rule: #a8a8a8;
-    --rule-soft: #767676;
-    --ruled: #2e2e2e;
-    --margin: #ff6b6b;
-    --action: #ffc940;
-    --action-fg: #111111;
-    --action-hover: #ffd66e;
-    --hover: #232323;
-    --selected-bg: #f2f2f2;
-    --selected-fg: #121212;
-    --focus: #ffc940;
-    --highlight: #5a4a00;
-    --highlight-fg: #fff6c2;
-    --error-bg: #3d0000;
-    --error-fg: #ffd2d2;
-  }
-}
-
+/* Opt-in only: set by the Theme toggle, never by the device's dark-mode setting. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ground: #121212;

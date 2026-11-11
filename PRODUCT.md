@@ -43,7 +43,8 @@ Captioning tools only give words. This product also turns spoken visual content 
 ## Brand Commitments
 
 - The on-screen name is "Lecture Transcription" until the team picks a name.
-- High contrast is binding: AAA-level text contrast in both light and dark themes, large type, and thick visible focus rings. The palette, type, and layout themselves may be redesigned.
+- High contrast is binding: AAA-level text contrast, large type, and thick visible focus rings. The palette, type, and layout themselves may be redesigned.
+- Light (white graph paper) is the default for everyone, regardless of device setting. Dark mode is opt-in through a toggle and remembered.
 
 ## Evidence on Hand
 
@@ -53,7 +54,7 @@ There are no testimonials, user counts, or institutional partners. Never fabrica
 
 1. Every glance pays off. The newest words and the current visual are always findable in under a second.
 2. Never rely on one sense or one cue. State is shown by shape, text, and position, not color or sound alone.
-3. The student controls the presentation. Text size, highlighting, and theme are theirs and persist.
+3. The student controls the presentation. Text size, highlighting, and dark mode are theirs and persist.
 4. Honest about uncertainty. Interim or low-confidence content looks provisional, and nothing is guessed.
 
 ## Accessibility & Inclusion
@@ -63,4 +64,4 @@ The target is WCAG 2.1 AA overall, and AAA (7:1) for body and transcript text. T
 - the keyboard alone
 - screen readers (only finalized transcript text is announced)
 - 400% text size
-- the `prefers-reduced-motion` and `prefers-color-scheme` settings
+- the `prefers-reduced-motion` setting

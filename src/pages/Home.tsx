@@ -3,8 +3,8 @@ import { useSpeechRecognition } from "../features/speech/useSpeechRecognition";
 import { TranscriptText } from "../features/highlights/components/HighlightedText";
 import { VisualStage } from "../features/visuals/components/VisualStage";
 import { emptyVisuals, visualsReducer } from "../features/visuals/visualsState";
-import { THEME_LABELS, useTheme } from "../features/theme/useTheme";
 import { Icon } from "../components/Icon";
+import { useTheme } from "../features/theme/useTheme";
 
 const HIGHLIGHTS_KEY = "transcript-highlights";
 const TEXT_SIZE_KEY = "transcript-text-size";
@@ -39,7 +39,7 @@ export function Home() {
   const [visuals, dispatchVisuals] = useReducer(visualsReducer, emptyVisuals);
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
-  const { theme, cycle: cycleTheme } = useTheme();
+  const { theme, toggle: toggleTheme } = useTheme();
   // Display options fold behind one button on narrow screens; always shown on wide ones.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
@@ -152,9 +152,13 @@ export function Home() {
                 A+
               </button>
             </div>
-            <button type="button" onClick={cycleTheme}>
+            <button
+              type="button"
+              aria-pressed={theme === "dark"}
+              onClick={toggleTheme}
+            >
               <Icon name="theme" />
-              Theme: {THEME_LABELS[theme]}
+              Dark mode
             </button>
             <button type="button" onClick={clear} disabled={empty}>
               <Icon name="clear" />
