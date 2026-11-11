@@ -1,11 +1,53 @@
 import type { ModeHint, Subject, VisualType } from "../contracts";
-import type { Detector, EvalCase } from "./types";
+import type { TraceStage } from "../agent";
+import type { ChunkTrace, Detector, EvalCase } from "./types";
 
 export const TYPES: readonly VisualType[] = ["formula", "graph", "timeline", "none"];
 
 export type MissKind = "false-negative" | "false-positive" | "wrong-type" | "wrong-subject" | "wrong-mode";
 
+/**
+ * Pipeline order, earliest to latest. "cooldown"/"duplicate" can also be reported after the
+ * classifier ran (session admission), so this ranks how far a chunk got, not strict call order.
+ */
+export const STAGE_ORDER: readonly TraceStage[] = [
+  "no-escalate",
+  "cooldown",
+  "duplicate",
+  "classifier-rejected",
+  "below-threshold",
+  "emitted",
+];
+
+export interface FurthestStage {
+  stage: TraceStage;
+  chunk: number;
+  confidence?: number;
+}
+
+/** The trace that got furthest through the pipeline; later chunks win ties. Undefined without traces. */
+export function furthestStage(traces: readonly ChunkTrace[]): FurthestStage | undefined {
+  let best: ChunkTrace | undefined;
+  for (const t of traces) {
+    if (best === undefined || STAGE_ORDER.indexOf(t.stage) >= STAGE_ORDER.indexOf(best.stage)) best = t;
+  }
+  if (best === undefined) return undefined;
+  return { stage: best.stage, chunk: best.chunk, ...(best.confidence !== undefined ? { confidence: best.confidence } : {}) };
+}
+
+export type StageCounts = Record<TraceStage, number>;
+
+export interface TypeRecall {
+  triggered: number;
+  total: number;
+  /** null when the set has no positives of this type. */
+  recall: number | null;
+}
+
 export interface Miss {
+  /** Furthest pipeline stage any chunk reached; only for detectors that report traces. */
+  furthest?: FurthestStage;
+  classifierCalls?: number;
   id: string;
   kind: MissKind;
   expectedType: VisualType;
@@ -42,6 +84,28 @@ export interface EvalReport {
   /** categoryConfusion[expected][predicted] over scored (non-ambiguous) true positives only. Sparse. */
   categoryConfusion: Partial<Record<CategoryKey, Partial<Record<CategoryKey, number>>>>;
   misses: Miss[];
+  /** Recall (case triggered at all) among positives of each expected visualType. */
+  recallByType: Record<"formula" | "graph" | "timeline", TypeRecall>;
+  /** Stage tallies over false negatives and false positives. All zero without traces. */
+  stageCounts: { falseNegatives: StageCounts; falsePositives: StageCounts };
+  /**
+   * Per case: whether it should trigger and the highest confidence the classifier gave to a
+   * visualize-worthy answer (null if none or no traces). Feeds `--sweep`.
+   */
+  candidates: SweepCandidate[];
+  /** null when the detector reports no diagnostics. */
+  classifierCalls: { total: number; perCase: number; max: number } | null;
+}
+
+export interface SweepCandidate {
+  shouldTrigger: boolean;
+  confidence: number | null;
+}
+
+export const SWEEP_THRESHOLDS: readonly number[] = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+
+function emptyStageCounts(): StageCounts {
+  return { "no-escalate": 0, cooldown: 0, duplicate: 0, "classifier-rejected": 0, "below-threshold": 0, emitted: 0 };
 }
 
 function emptyConfusion(): EvalReport["visualTypeConfusion"] {
@@ -53,10 +117,23 @@ function ratio(num: number, den: number): number | null {
   return den === 0 ? null : num / den;
 }
 
+function withRecall(t: TypeRecall): TypeRecall {
+  return { ...t, recall: ratio(t.triggered, t.total) };
+}
+
 export async function evaluate(detector: Detector, cases: readonly EvalCase[]): Promise<EvalReport> {
   const visualTypeConfusion = emptyConfusion();
   const categoryConfusion: EvalReport["categoryConfusion"] = {};
   const misses: Miss[] = [];
+  const recallByType: EvalReport["recallByType"] = {
+    formula: { triggered: 0, total: 0, recall: null },
+    graph: { triggered: 0, total: 0, recall: null },
+    timeline: { triggered: 0, total: 0, recall: null },
+  };
+  const stageCounts = { falseNegatives: emptyStageCounts(), falsePositives: emptyStageCounts() };
+  let callTotal = 0;
+  let callMax = 0;
+  let sawDiagnostics = false;
   let tp = 0;
   let fp = 0;
   let fn = 0;
@@ -66,9 +143,23 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
   let subjectCorrect = 0;
   let visualTypeCorrect = 0;
   let modeCorrect = 0;
+  const candidates: SweepCandidate[] = [];
 
   for (const testCase of cases) {
     const verdict = await detector(testCase.chunks, testCase);
+    let best: number | null = null;
+    for (const t of verdict.diagnostics?.traces ?? []) {
+      const c = t.classification;
+      if (c === undefined || !c.shouldVisualize || c.visualType === "none") continue;
+      best = best === null ? c.confidence : Math.max(best, c.confidence);
+    }
+    candidates.push({ shouldTrigger: testCase.shouldTrigger, confidence: best });
+    if (verdict.diagnostics !== undefined) {
+      sawDiagnostics = true;
+      callTotal += verdict.diagnostics.classifierCalls;
+      callMax = Math.max(callMax, verdict.diagnostics.classifierCalls);
+    }
+    const furthest = verdict.diagnostics === undefined ? undefined : furthestStage(verdict.diagnostics.traces);
     const predicted: VisualType = verdict.triggered ? verdict.visualType : "none";
     const expected: VisualType = testCase.shouldTrigger ? testCase.expectedVisualType : "none";
     visualTypeConfusion[expected][predicted] += 1;
@@ -82,7 +173,14 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
       expectedMode: testCase.expectedMode,
       predictedMode: verdict.modeHint,
       noisyAsr: testCase.noisyAsr,
+      ...(furthest !== undefined ? { furthest } : {}),
+      ...(verdict.diagnostics !== undefined ? { classifierCalls: verdict.diagnostics.classifierCalls } : {}),
     };
+    if (testCase.shouldTrigger && expected !== "none") {
+      const bucket = recallByType[expected];
+      bucket.total += 1;
+      if (verdict.triggered) bucket.triggered += 1;
+    }
     if (testCase.shouldTrigger && verdict.triggered) {
       tp += 1;
       if (testCase.ambiguous === true) {
@@ -104,9 +202,11 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
       else if (!modeOk) misses.push({ ...base, kind: "wrong-mode" });
     } else if (testCase.shouldTrigger) {
       fn += 1;
+      if (furthest !== undefined) stageCounts.falseNegatives[furthest.stage] += 1;
       misses.push({ ...base, kind: "false-negative" });
     } else if (verdict.triggered) {
       fp += 1;
+      if (furthest !== undefined) stageCounts.falsePositives[furthest.stage] += 1;
       misses.push({ ...base, kind: "false-positive" });
     } else {
       tn += 1;
@@ -128,6 +228,16 @@ export async function evaluate(detector: Detector, cases: readonly EvalCase[]): 
     visualTypeConfusion,
     categoryConfusion,
     misses,
+    recallByType: {
+      formula: withRecall(recallByType.formula),
+      graph: withRecall(recallByType.graph),
+      timeline: withRecall(recallByType.timeline),
+    },
+    stageCounts,
+    candidates,
+    classifierCalls: sawDiagnostics
+      ? { total: callTotal, perCase: callTotal / Math.max(cases.length, 1), max: callMax }
+      : null,
   };
 }
 
@@ -176,7 +286,7 @@ export function formatReport(report: EvalReport): string {
     const rows = report.misses.filter((m) => kinds.includes(m.kind));
     lines.push(`${title} (${rows.length}):`);
     if (rows.length === 0) lines.push("  (none)");
-    for (const m of rows) lines.push(`  ${m.id}  ${describe(m)}${m.noisyAsr ? " [noisy]" : ""}`);
+    for (const m of rows) lines.push(`  ${m.id}  ${describe(m)}${m.noisyAsr ? " [noisy]" : ""}${describeTrace(m)}`);
   };
   section("False positives (triggered, should not have)", ["false-positive"], (m) =>
     `predicted=${label(m.predictedSubject, m.predictedType, m.predictedMode)}`,
@@ -189,5 +299,111 @@ export function formatReport(report: EvalReport): string {
   section("Wrong category (triggered, but subject, visualType or mode differs)", ["wrong-type", "wrong-subject", "wrong-mode"], (m) =>
     `expected=${label(m.expectedSubject, m.expectedType, m.expectedMode)} predicted=${label(m.predictedSubject, m.predictedType, m.predictedMode)}`,
   );
+  lines.push("");
+  lines.push(...formatStageTable(report));
+  return lines.join("\n");
+}
+
+function describeTrace(m: Miss): string {
+  const parts: string[] = [];
+  if (m.furthest !== undefined) {
+    const conf = m.furthest.confidence !== undefined ? `, conf ${m.furthest.confidence.toFixed(2)}` : "";
+    parts.push(`furthest=${m.furthest.stage} (chunk ${m.furthest.chunk}${conf})`);
+  }
+  if (m.classifierCalls !== undefined) parts.push(`calls=${m.classifierCalls}`);
+  return parts.length === 0 ? "" : `  ${parts.join(" ")}`;
+}
+
+/** Stage counts for misses vs false positives: where in the pipeline each one stopped. */
+function formatStageTable(report: EvalReport): string[] {
+  const width = Math.max(...STAGE_ORDER.map((s) => s.length), "furthest stage".length);
+  const lines = ["Furthest stage reached (misses = false negatives; false positives always end at 'emitted'):"];
+  lines.push(["furthest stage".padEnd(width), "misses".padStart(7), "false pos".padStart(10)].join(" "));
+  for (const stage of STAGE_ORDER) {
+    lines.push(
+      [
+        stage.padEnd(width),
+        String(report.stageCounts.falseNegatives[stage]).padStart(7),
+        String(report.stageCounts.falsePositives[stage]).padStart(10),
+      ].join(" "),
+    );
+  }
+  return lines;
+}
+
+/** Side-by-side headline metrics per named set, with per-visualType recall and classifier calls. */
+export function formatComparison(sets: readonly { name: string; report: EvalReport }[]): string {
+  const labelWidth = 28;
+  const colWidth = Math.max(12, ...sets.map((s) => s.name.length + 1));
+  const row = (label: string, cell: (r: EvalReport) => string) =>
+    [label.padEnd(labelWidth), ...sets.map((s) => cell(s.report).padStart(colWidth))].join(" ");
+  const recall = (t: TypeRecall) => (t.total === 0 ? "n/a" : `${pct(t.recall)} (${t.triggered}/${t.total})`);
+  const calls = (r: EvalReport) => (r.classifierCalls === null ? "n/a" : String(r.classifierCalls.total));
+  return [
+    ["".padEnd(labelWidth), ...sets.map((s) => s.name.padStart(colWidth))].join(" "),
+    row("cases", (r) => String(r.total)),
+    row("precision", (r) => pct(r.precision)),
+    row("recall", (r) => pct(r.recall)),
+    row("  formula recall", (r) => recall(r.recallByType.formula)),
+    row("  graph recall", (r) => recall(r.recallByType.graph)),
+    row("  timeline recall", (r) => recall(r.recallByType.timeline)),
+    row("false positives", (r) => String(r.falsePositives)),
+    row("false negatives", (r) => String(r.falseNegatives)),
+    row("subject accuracy", (r) => pct(r.subjectAccuracy)),
+    row("visualType accuracy", (r) => pct(r.visualTypeAccuracy)),
+    row("mode accuracy", (r) => pct(r.modeAccuracy)),
+    row("classifier calls (total)", calls),
+    row("classifier calls / case", (r) => (r.classifierCalls === null ? "n/a" : r.classifierCalls.perCase.toFixed(2))),
+    row("classifier calls (max/case)", (r) => (r.classifierCalls === null ? "n/a" : String(r.classifierCalls.max))),
+  ].join("\n");
+}
+
+/** Full trace for one case: every chunk's stage, matched rules, and classifier answer. */
+export function formatTrace(testCase: EvalCase, traces: readonly ChunkTrace[], classifierCalls: number): string {
+  const lines = [`case ${testCase.id}: expected ${testCase.shouldTrigger ? `${testCase.expectedSubject}/${testCase.expectedVisualType}/${testCase.expectedMode}` : "no trigger"}${testCase.noisyAsr ? " [noisy]" : ""}`];
+  for (const [i, text] of testCase.chunks.entries()) {
+    lines.push(`chunk ${i}: ${JSON.stringify(text)}`);
+    const mine = traces.filter((t) => t.chunk === i);
+    if (mine.length === 0) lines.push("  (no trace)");
+    for (const t of mine) {
+      lines.push(`  stage:   ${t.stage}`);
+      lines.push(`  window:  ${JSON.stringify(t.windowText)}`);
+      lines.push(`  rules:   ${t.matchedRules.length === 0 ? "(none)" : t.matchedRules.join(", ")}`);
+      if (t.classification !== undefined) {
+        const c = t.classification;
+        lines.push(
+          `  verdict: shouldVisualize=${c.shouldVisualize} ${c.subject}/${c.visualType}/${c.modeHint} confidence=${c.confidence.toFixed(2)} keywords=${JSON.stringify(c.keywords)}`,
+        );
+      }
+    }
+  }
+  lines.push(`classifier calls: ${classifierCalls}`);
+  return lines.join("\n");
+}
+
+/**
+ * Precision and recall per set at each threshold, from recorded classifier confidences only (no
+ * API calls). A case counts as triggered when any visualize-worthy answer reached the threshold.
+ * Approximate: it ignores cooldown/dedupe changes a different threshold would cause in a real run.
+ */
+export function formatSweep(sets: readonly { name: string; report: EvalReport }[], thresholds: readonly number[] = SWEEP_THRESHOLDS): string {
+  const lines = ["Threshold sweep (from recorded confidences; ignores cooldown effects):"];
+  lines.push(["set".padEnd(10), "threshold".padStart(9), "precision".padStart(10), "recall".padStart(8), "TP".padStart(4), "FP".padStart(4), "FN".padStart(4)].join(" "));
+  for (const { name, report } of sets) {
+    for (const t of thresholds) {
+      let tp = 0;
+      let fp = 0;
+      let fn = 0;
+      for (const c of report.candidates) {
+        const triggered = c.confidence !== null && c.confidence >= t;
+        if (triggered && c.shouldTrigger) tp += 1;
+        else if (triggered) fp += 1;
+        else if (c.shouldTrigger) fn += 1;
+      }
+      lines.push(
+        [name.padEnd(10), t.toFixed(1).padStart(9), pct(ratio(tp, tp + fp)).padStart(10), pct(ratio(tp, tp + fn)).padStart(8), String(tp).padStart(4), String(fp).padStart(4), String(fn).padStart(4)].join(" "),
+      );
+    }
+  }
   return lines.join("\n");
 }

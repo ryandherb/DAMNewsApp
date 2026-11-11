@@ -21,6 +21,16 @@ const YEAR = /\b(1[0-9]{3}|20[0-9]{2})\b|\b\d{1,4}\s*(bc|bce|ad|ce)\b/gi;
 
 const DYNAMIC_VERB = /\b(shift\w*|move[sd]?|add(s|ed)?|change[sd]?|extend\w*|raise[sd]?|lower(s|ed)?|increase[sd]?|decrease[sd]?|flip\w*|rotate\w*)\b/i;
 const REFERENT = /\b(it|that|this|them|those)\b/i;
+// Change language that needs no referent: "what happens if", "now shift ...", "increase the price".
+const CHANGE_PHRASE = /\bwhat happens (if|when)\b|\bnow (shift|move|change|raise|lower|increase|decrease)\w*\b|\b(increase|decrease)[sd]?\b/i;
+
+/** The change phrase in `text`, or undefined if it has none. */
+function changeLanguage(text: string): string | undefined {
+  const phrase = CHANGE_PHRASE.exec(text)?.[0];
+  if (phrase !== undefined) return phrase;
+  const verb = DYNAMIC_VERB.exec(text)?.[0];
+  return verb !== undefined && REFERENT.test(text) ? verb : undefined;
+}
 
 const NONE: ClassifierOutput = {
   shouldVisualize: false,
@@ -81,23 +91,27 @@ function distinct(words: readonly string[], max = 6): string[] {
 export function classifyByRules(input: ClassifierInput): ClassifierOutput {
   const text = input.latestText;
   const latest = shouldEscalate(text);
-  const last = input.recentSignals.at(-1);
-  const verb = DYNAMIC_VERB.exec(text)?.[0];
+  const change = changeLanguage(text);
 
-  // "now shift it right": a change verb plus a referent, with something already shown to modify.
-  if (last !== undefined && verb !== undefined && REFERENT.test(text)) {
-    const reasons = new Set(latest.reasons);
-    const subject = latest.escalate ? pickSubject(reasons, text) : "other";
-    const visualType = latest.escalate ? pickVisualType(reasons, text) : "none";
-    return {
-      shouldVisualize: true,
-      subject: subject === "other" ? last.subject : subject,
-      visualType: visualType === "none" ? last.visualType : visualType,
-      modeHint: "dynamic",
-      confidence: 0.75,
-      keywords: [verb],
-      followsSignalId: last.id,
-    };
+  // "now shift it right": change language in the newest chunk, and a prior signal in the same
+  // subject to modify. The subject comes from the whole window, since the follow-up itself
+  // ("move it left") usually carries no subject words.
+  if (change !== undefined && input.recentSignals.length > 0) {
+    const onWindow = shouldEscalate(input.windowText);
+    const subject = pickSubject(new Set(onWindow.reasons), input.windowText);
+    const prior = [...input.recentSignals].reverse().find((s) => s.subject === subject);
+    if (prior !== undefined) {
+      const visualType = latest.escalate ? pickVisualType(new Set(latest.reasons), text) : "none";
+      return {
+        shouldVisualize: true,
+        subject,
+        visualType: visualType === "none" ? prior.visualType : visualType,
+        modeHint: "dynamic",
+        confidence: 0.75,
+        keywords: [change],
+        followsSignalId: prior.id,
+      };
+    }
   }
 
   if (!latest.escalate) return NONE;

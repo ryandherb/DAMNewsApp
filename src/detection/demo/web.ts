@@ -33,7 +33,7 @@ const chunkBodySchema = z
 export interface WebServerOptions {
   /** Defaults to the offline rules classifier. */
   classifier?: Classifier;
-  /** Shown on the page, e.g. "rules" or "LLM (claude-haiku-5-5)". */
+  /** Shown on the page, e.g. "rules" or "LLM (gemini-3.5-flash-lite)". */
   classifierLabel?: string;
 }
 
@@ -95,7 +95,18 @@ async function handleDetect(req: IncomingMessage, res: ServerResponse): Promise<
   sendJson(res, 200, shouldEscalate(parsed.data.text));
 }
 
-export function createDetectionServer(options: WebServerOptions = {}): Server {
+export interface DetectionHandler {
+  /**
+   * Handles `/info`, `/detect` and `/chunk` (paths relative to wherever the handler is mounted).
+   * Returns false, without touching `res`, for any other path.
+   */
+  handle(req: IncomingMessage, res: ServerResponse, path: string): boolean;
+  /** Aborts in-flight classifier calls and drops all sessions. */
+  close(): void;
+}
+
+/** The demo's request handling, reusable by any node:http-compatible server (e.g. Vite's dev server). */
+export function createDetectionHandler(options: WebServerOptions = {}): DetectionHandler {
   const classifier = options.classifier ?? createRulesClassifier();
   const label = options.classifierLabel ?? "rules";
   // One agent per sessionId. Bounded, with TTL eviction; no module-level state.
@@ -163,36 +174,49 @@ export function createDetectionServer(options: WebServerOptions = {}): Server {
     sendJson(res, 200, { ...shouldEscalate(text), signals, errors });
   }
 
+  const routes: Record<string, { method: string; run: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void }> = {
+    "/info": { method: "GET", run: (_req, res) => sendJson(res, 200, { classifier: label }) },
+    "/detect": { method: "POST", run: handleDetect },
+    "/chunk": { method: "POST", run: handleChunk },
+  };
+
+  return {
+    handle(req, res, path) {
+      const route = Object.hasOwn(routes, path) ? routes[path] : undefined;
+      if (route === undefined) return false;
+      const run = async () => {
+        if (req.method !== route.method) return sendJson(res, 405, { error: "method not allowed" });
+        return route.run(req, res);
+      };
+      run().catch(() => {
+        if (!res.headersSent) sendJson(res, 500, { error: "internal error" });
+        else res.end();
+      });
+      return true;
+    },
+    close() {
+      for (const entry of sessions.values()) entry.agent.close();
+      sessions.clear();
+    },
+  };
+}
+
+export function createDetectionServer(options: WebServerOptions = {}): Server {
+  const handler = createDetectionHandler(options);
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://localhost").pathname;
-    const run = async () => {
-      if (path === "/" || path === "/index.html") {
-        if (req.method !== "GET") return sendJson(res, 405, { error: "method not allowed" });
-        return send(res, 200, "text/html; charset=utf-8", await readFile(INDEX_URL, "utf8"));
-      }
-      if (path === "/api/info") {
-        if (req.method !== "GET") return sendJson(res, 405, { error: "method not allowed" });
-        return sendJson(res, 200, { classifier: label });
-      }
-      if (path === "/api/detect") {
-        if (req.method !== "POST") return sendJson(res, 405, { error: "method not allowed" });
-        return handleDetect(req, res);
-      }
-      if (path === "/api/chunk") {
-        if (req.method !== "POST") return sendJson(res, 405, { error: "method not allowed" });
-        return handleChunk(req, res);
-      }
-      return sendJson(res, 404, { error: "not found" });
-    };
-    run().catch(() => {
-      if (!res.headersSent) sendJson(res, 500, { error: "internal error" });
-      else res.end();
-    });
+    if (path === "/" || path === "/index.html") {
+      if (req.method !== "GET") return sendJson(res, 405, { error: "method not allowed" });
+      readFile(INDEX_URL, "utf8").then(
+        (html) => send(res, 200, "text/html; charset=utf-8", html),
+        () => sendJson(res, 500, { error: "internal error" }),
+      );
+      return;
+    }
+    if (path.startsWith("/api/") && handler.handle(req, res, path.slice("/api".length))) return;
+    sendJson(res, 404, { error: "not found" });
   });
   // Abort in-flight classifier calls and drop sessions on shutdown.
-  server.on("close", () => {
-    for (const entry of sessions.values()) entry.agent.close();
-    sessions.clear();
-  });
+  server.on("close", () => handler.close());
   return server;
 }

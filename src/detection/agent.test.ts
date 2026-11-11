@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { createDetectionAgent, type AgentErrorEvent, type AgentOptions } from "./agent";
+import { describe, expect, it, vi } from "vitest";
+import { createDetectionAgent, type AgentErrorEvent, type AgentOptions, type AgentTrace } from "./agent";
 import type { Classifier, ClassifierInput, ClassifierOutput, Result, ClassifierError } from "./classifier";
+import { createMockClassifier } from "./mockClassifier";
 import { detectionSignalSchema, type DetectionSignal, type TranscriptChunk } from "./contracts";
 
 const chunk = (text: string, startMs: number, isFinal = true): TranscriptChunk => ({
@@ -92,6 +93,12 @@ describe("createDetectionAgent", () => {
     const b = setup(low, { config: { confidenceThreshold: 0.5 } });
     await b.agent.push(chunk("the demand curve slopes downward", 0));
     expect(b.signals).toHaveLength(1);
+    const c = setup(low, { config: { threshold: 0.5 } });
+    await c.agent.push(chunk("the demand curve slopes downward", 0));
+    expect(c.signals).toHaveLength(1);
+    const d = setup(ok({ ...graph, confidence: 0.6 }));
+    await d.agent.push(chunk("the demand curve slopes downward", 0));
+    expect(d.signals).toHaveLength(1); // >= threshold, not >
     expect(() => createDetectionAgent({ classifier: a.agent as never, onSignal: () => {}, config: { confidenceThreshold: 2 } })).toThrow(RangeError);
   });
 
@@ -154,11 +161,52 @@ describe("createDetectionAgent", () => {
       expect(signals[1]?.followsSignalId).toBe("sig_1");
     });
 
-    it("drops a dynamic signal that follows an unknown id or nothing at all", async () => {
-      const unknown = setup(ok(dynamic({ followsSignalId: "sig_99" })));
-      await unknown.agent.push(chunk("the demand curve shifts", 0));
-      expect(unknown.signals).toHaveLength(0);
-      expect(unknown.errors[0]?.stage).toBe("signal");
+    it("downgrades to static when followsSignalId is unknown or there is nothing to follow", async () => {
+      const nothing = setup(ok(dynamic()));
+      await nothing.agent.push(chunk("the demand curve shifts", 0));
+      expect(nothing.signals.map((s) => [s.modeHint, s.followsSignalId])).toEqual([["static", undefined]]);
+
+      const replies = [ok(graph), ok(dynamic({ followsSignalId: "sig_99" }))];
+      const unknown = setup(() => replies.shift() as Result<ClassifierOutput, ClassifierError>);
+      await unknown.agent.push(chunk("here is the demand curve on the graph", 0));
+      await unknown.agent.push(chunk("the supply curve shifts left", 12_000)); // after cooldown
+      expect(unknown.signals.map((s) => [s.id, s.modeHint, s.followsSignalId])).toEqual([
+        ["sig_1", "static", undefined],
+        ["sig_2", "static", undefined],
+      ]);
+      expect(unknown.errors).toEqual([]);
+    });
+
+    it("a downgraded signal is subject to cooldown again", async () => {
+      const replies = [ok(graph), ok(dynamic({ followsSignalId: "sig_99" }))];
+      const { agent, inputs, signals } = setup(() => replies.shift() as Result<ClassifierOutput, ClassifierError>);
+      await agent.push(chunk("here is the demand curve on the graph", 0));
+      await agent.push(chunk("now shift it right", 3_000));
+      expect(inputs).toHaveLength(2);
+      expect(signals).toHaveLength(1);
+    });
+
+    it("passes at most the last 3 signals from the past 60 s of lecture time as priorSignals", async () => {
+      const mock = createMockClassifier(graph);
+      const ids: string[] = [];
+      const agent = createDetectionAgent({ classifier: mock, onSignal: (s) => ids.push(s.id), config: { cooldownMs: 0, dedupeThreshold: 1 } });
+      const topics = ["demand curve", "supply curve", "marginal cost curve", "average cost curve", "budget line"];
+      for (const [i, topic] of topics.entries()) await agent.push(chunk(`now the ${topic} on the graph`, i * 10_000));
+      expect(ids).toEqual(["sig_1", "sig_2", "sig_3", "sig_4", "sig_5"]);
+      expect(mock.calls.at(-1)?.recentSignals.map((s) => s.id)).toEqual(["sig_2", "sig_3", "sig_4"]);
+
+      await agent.push(chunk("the production possibilities frontier on the graph", 101_000));
+      // sig_5 ended at 42 s, 61 s before this window ends (103 s): nothing is offered. Exactly 60 s would count.
+      expect(mock.calls.at(-1)?.recentSignals).toEqual([]);
+    });
+
+    it("a dynamic follow-up to a signal older than 60 s is downgraded", async () => {
+      const replies = [ok(graph), ok(dynamic({ followsSignalId: "sig_1" }))];
+      const { agent, signals } = setup(() => replies.shift() as Result<ClassifierOutput, ClassifierError>);
+      await agent.push(chunk("here is the demand curve on the graph", 0));
+      await agent.push(chunk("what happens if the supply curve shifts", 70_000));
+      expect(signals[1]).toMatchObject({ modeHint: "static" });
+      expect(signals[1]).not.toHaveProperty("followsSignalId");
     });
 
     it("does not spend a classifier call in cooldown without a change cue", async () => {
@@ -204,6 +252,7 @@ describe("createDetectionAgent", () => {
       const bad = setup(ok({ ...graph, confidence: 7 } as ClassifierOutput));
       await bad.agent.push(chunk("the demand curve slopes downward", 0));
       expect(bad.signals).toHaveLength(0);
+      expect(bad.errors).toEqual([{ stage: "classifier", message: "invalid-output: confidence" }]);
 
       const agent = createDetectionAgent({
         classifier: { classify: async () => ok(graph) },
@@ -216,6 +265,21 @@ describe("createDetectionAgent", () => {
       });
       await expect(agent.push(chunk("the demand curve slopes downward", 0))).resolves.toBeUndefined();
     });
+  });
+
+  it("logs one line per error when no onError is given", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const agent = createDetectionAgent({
+        classifier: createMockClassifier({ ok: false, error: { kind: "api", message: "API error 500" } }),
+        onSignal: () => {},
+      });
+      await agent.push(chunk("the demand curve slopes downward", 0));
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith("[detection] classifier: api: API error 500");
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("aborts in-flight calls and ignores chunks after close()", async () => {
@@ -254,5 +318,58 @@ describe("createDetectionAgent", () => {
     release?.();
     await Promise.all([first, second, third]);
     expect(calls).toBe(2); // in-flight call + one rerun, not three
+  });
+
+  describe("onTrace", () => {
+    function traced(reply: Reply, config?: AgentOptions["config"]) {
+      const traces: AgentTrace[] = [];
+      const ctx = setup(reply, { onTrace: (t) => traces.push(t), ...(config ? { config } : {}) });
+      return { ...ctx, traces };
+    }
+
+    it("reports one trace per processed chunk with the stage reached", async () => {
+      const { agent, traces } = traced(ok(graph));
+      await agent.push(chunk("good morning everyone", 0));
+      await agent.push(chunk("the demand curve slopes downward", 3_000));
+      await agent.push(chunk("the supply curve slopes upward", 6_000)); // inside cooldown
+      expect(traces.map((t) => t.stage)).toEqual(["no-escalate", "emitted", "cooldown"]);
+      expect(traces[0]).toMatchObject({ matchedRules: [] });
+      expect(traces[1]?.matchedRules.length).toBeGreaterThan(0);
+      expect(traces[1]).toMatchObject({ confidence: 0.9, classification: { visualType: "graph" } });
+      expect(traces[2]?.classification).toBeUndefined();
+    });
+
+    it("reports duplicate, classifier-rejected and below-threshold", async () => {
+      const dup = traced(ok(graph));
+      await dup.agent.push(chunk("the demand curve slopes downward", 0));
+      await dup.agent.push(chunk("the demand curve slopes downward", 20_000));
+      expect(dup.traces.map((t) => t.stage)).toEqual(["emitted", "duplicate"]);
+
+      const rejected = traced(ok({ ...graph, shouldVisualize: false }));
+      await rejected.agent.push(chunk("the demand curve slopes downward", 0));
+      expect(rejected.traces.map((t) => t.stage)).toEqual(["classifier-rejected"]);
+      expect(rejected.traces[0]?.classification?.shouldVisualize).toBe(false);
+
+      const failed = traced({ ok: false, error: { kind: "api", message: "boom" } });
+      await failed.agent.push(chunk("the demand curve slopes downward", 0));
+      expect(failed.traces.map((t) => t.stage)).toEqual(["classifier-rejected"]);
+      expect(failed.traces[0]?.classification).toBeUndefined();
+
+      const low = traced(ok({ ...graph, confidence: 0.3 }));
+      await low.agent.push(chunk("the demand curve slopes downward", 0));
+      expect(low.traces).toMatchObject([{ stage: "below-threshold", confidence: 0.3 }]);
+    });
+
+    it("does not change behavior or break the pipeline, even if the callback throws", async () => {
+      const plain = setup(ok(graph));
+      const noisy = traced(ok(graph));
+      const throwing = setup(ok(graph), { onTrace: () => { throw new Error("trace boom"); } });
+      for (const a of [plain.agent, noisy.agent, throwing.agent]) {
+        await a.push(chunk("the demand curve slopes downward", 0));
+      }
+      expect(noisy.signals).toEqual(plain.signals);
+      expect(throwing.signals).toEqual(plain.signals);
+      expect(throwing.errors).toEqual([]);
+    });
   });
 });

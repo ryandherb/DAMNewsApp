@@ -39,13 +39,45 @@ describe("classifyByRules", () => {
     expect(classifyByRules(input("homework is due in 2026")).shouldVisualize).toBe(false);
   });
 
+  const econGraph = { id: "sig_3", subject: "econ", visualType: "graph" } as const;
+  const followUp = (latestText: string, recentSignals: ClassifierInput["recentSignals"]) =>
+    classifyByRules(input(latestText, { windowText: `here is the demand curve. ${latestText}`, recentSignals }));
+
   it("detects a dynamic follow-up and inherits what it modifies", () => {
-    const out = classifyByRules(input("now shift it right", { recentSignals: [{ id: "sig_3", subject: "econ", visualType: "graph" }] }));
-    expect(out).toMatchObject({ modeHint: "dynamic", followsSignalId: "sig_3", subject: "econ", visualType: "graph", keywords: ["shift"] });
+    expect(followUp("now shift it right", [econGraph])).toMatchObject({
+      modeHint: "dynamic",
+      followsSignalId: "sig_3",
+      subject: "econ",
+      visualType: "graph",
+      keywords: ["now shift"],
+    });
+  });
+
+  it.each(["what happens if the price goes up", "increase the price", "move it to the left", "now shift everything up"])(
+    "treats %j as change language",
+    (text) => {
+      expect(followUp(text, [econGraph])).toMatchObject({ modeHint: "dynamic", followsSignalId: "sig_3" });
+    },
+  );
+
+  it("follows the most recent prior signal in the same subject", () => {
+    const out = followUp("now shift it right", [
+      { id: "sig_1", subject: "econ", visualType: "graph" },
+      { id: "sig_2", subject: "math", visualType: "formula" },
+    ]);
+    expect(out).toMatchObject({ modeHint: "dynamic", followsSignalId: "sig_1", subject: "econ" });
+  });
+
+  it("is not dynamic when the only prior signal is in another subject", () => {
+    expect(followUp("now shift it right", [{ id: "sig_2", subject: "math", visualType: "formula" }]).modeHint).toBe("static");
+  });
+
+  it("is not dynamic without change language", () => {
+    expect(followUp("the demand curve slopes downward", [econGraph]).modeHint).toBe("static");
   });
 
   it("needs something already shown to be dynamic", () => {
-    expect(classifyByRules(input("now shift it right")).modeHint).toBe("static");
+    expect(followUp("now shift it right", []).modeHint).toBe("static");
   });
 
   it("always produces schema-valid output and is deterministic", async () => {

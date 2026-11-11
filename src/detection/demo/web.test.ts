@@ -74,10 +74,11 @@ describe("detection web demo server", () => {
       await chunk("web-b", "here is the demand curve", 0);
       const follow = await chunk("web-b", "now shift it right", 3000);
       expect(follow.body.signals[0]).toMatchObject({ modeHint: "dynamic", followsSignalId: "sig_1" });
-      // A different session has no signal to follow, so the same dynamic reply is dropped.
+      // A different session has no signal to follow, so the same dynamic reply is downgraded to static.
       const other = await chunk("web-c", "now shift it right", 0);
-      expect(other.body.signals).toEqual([]);
-      expect(other.body.errors).toHaveLength(1);
+      expect(other.body.signals).toHaveLength(1);
+      expect(other.body.signals[0]).toMatchObject({ id: "sig_1", modeHint: "static" });
+      expect(other.body.signals[0]).not.toHaveProperty("followsSignalId");
     });
 
     it("rejects malformed bodies and ids", async () => {

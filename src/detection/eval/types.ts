@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AgentTrace } from "../agent";
 import { modeHintSchema, subjectSchema, visualTypeSchema, type ModeHint, type Subject, type VisualType } from "../contracts";
 
 export const evalCaseSchema = z
@@ -22,8 +23,20 @@ export type EvalCase = z.infer<typeof evalCaseSchema>;
 
 export const evalCasesSchema = z.array(evalCaseSchema);
 
+/** One agent trace tagged with the index of the pushed chunk that produced it. */
+export interface ChunkTrace extends AgentTrace {
+  chunk: number;
+}
+
+/** Optional diagnostics from detectors that run the real agent. Scoring never reads them. */
+export interface DetectorDiagnostics {
+  traces: readonly ChunkTrace[];
+  classifierCalls: number;
+}
+
 export interface DetectorVerdict {
   triggered: boolean;
+  diagnostics?: DetectorDiagnostics;
   subject: Subject;
   visualType: VisualType;
   modeHint: ModeHint;

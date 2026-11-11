@@ -2,12 +2,14 @@
 
 import { createDetectionAgent } from "../agent";
 import type { Classifier } from "../classifier";
+import { createLlmClassifier, DEFAULT_LLM_MODEL, promptVersion, type LlmUsageRecord } from "../llmClassifier";
 import type { DetectionSignal, TranscriptChunk } from "../contracts";
 import { createMockClassifier } from "../mockClassifier";
 import { createRulesClassifier } from "../rulesClassifier";
-import type { Detector, EvalCase } from "./types";
+import { createCachingClassifier, defaultCacheDir } from "./cachingClassifier";
+import type { ChunkTrace, Detector, DetectorDiagnostics, EvalCase } from "./types";
 
-export const CLASSIFIERS = ["mock", "rules"] as const;
+export const CLASSIFIERS = ["mock", "rules", "live"] as const;
 export type EvalClassifier = (typeof CLASSIFIERS)[number];
 
 const CHUNK_STEP_MS = 3_000;
@@ -34,6 +36,10 @@ export interface AgentDetector {
   detector: Detector;
   /** Agent errors (classifier failures, invalid chunks or signals) seen so far. Messages never hold transcript text. */
   errors(): readonly string[];
+  /** Per-call token usage and latency (live classifier only). */
+  usage?(): readonly LlmUsageRecord[];
+  /** One line to print before the run (e.g. a fallback or "text leaves the machine" notice). */
+  notice?: string;
 }
 
 /**
@@ -46,9 +52,20 @@ export function createAgentDetector(makeClassifier: (testCase: EvalCase) => Clas
   const errors: string[] = [];
   const detector: Detector = async (chunks, testCase) => {
     let now = 0;
+    let chunkIndex = 0;
+    let classifierCalls = 0;
+    const traces: ChunkTrace[] = [];
     const signals: DetectionSignal[] = [];
+    const inner = makeClassifier(testCase);
+    const counting: Classifier = {
+      classify: (input, signal) => {
+        classifierCalls += 1;
+        return inner.classify(input, signal);
+      },
+    };
     const agent = createDetectionAgent({
-      classifier: makeClassifier(testCase),
+      classifier: counting,
+      onTrace: (trace) => traces.push({ ...trace, chunk: chunkIndex }),
       clock: () => now,
       onSignal: (signal) => signals.push(signal),
       onError: (event) => errors.push(`${testCase.id} ${event.stage}: ${event.message}`),
@@ -56,6 +73,7 @@ export function createAgentDetector(makeClassifier: (testCase: EvalCase) => Clas
     try {
       for (const [i, text] of chunks.entries()) {
         now = i * CHUNK_STEP_MS;
+        chunkIndex = i;
         const chunk: TranscriptChunk = {
           sessionId: testCase.id,
           text,
@@ -69,20 +87,48 @@ export function createAgentDetector(makeClassifier: (testCase: EvalCase) => Clas
       agent.close();
     }
     const last = signals.at(-1);
+    const diagnostics: DetectorDiagnostics = { traces, classifierCalls };
     return last === undefined
-      ? { triggered: false, subject: "other", visualType: "none", modeHint: "static" }
-      : { triggered: true, subject: last.subject, visualType: last.visualType, modeHint: last.modeHint };
+      ? { triggered: false, subject: "other", visualType: "none", modeHint: "static", diagnostics }
+      : { triggered: true, subject: last.subject, visualType: last.visualType, modeHint: last.modeHint, diagnostics };
   };
   return { detector, errors: () => errors };
 }
 
-export function createEvalDetector(kind: EvalClassifier): AgentDetector {
+export function createEvalDetector(kind: EvalClassifier, env: Readonly<Record<string, string | undefined>> = {}, options: { cache?: boolean; cacheDir?: string } = {}): AgentDetector {
   switch (kind) {
     case "mock":
       return createAgentDetector(createOracleClassifier);
     case "rules": {
       const rules = createRulesClassifier();
       return createAgentDetector(() => rules);
+    }
+    case "live": {
+      if ((env["GEMINI_API_KEY"] ?? "") === "") {
+        const rules = createRulesClassifier();
+        return {
+          ...createAgentDetector(() => rules),
+          notice: "NOTICE: --classifier=live needs GEMINI_API_KEY, which is not set. Falling back to the offline rules classifier; no network calls.",
+        };
+      }
+      const model = env["DETECTION_MODEL"] || DEFAULT_LLM_MODEL;
+      const records: LlmUsageRecord[] = [];
+      const inner = createLlmClassifier({
+        model,
+        onUsage: (r) => {
+          records.push(r);
+          console.error(`[llm] call ${records.length}: in=${r.inputTokens} out=${r.outputTokens} ${r.latencyMs}ms`);
+        },
+      });
+      const useCache = options.cache !== false;
+      const live = useCache
+        ? createCachingClassifier({ inner, promptVersion: promptVersion(), model, dir: options.cacheDir ?? defaultCacheDir() })
+        : inner;
+      return {
+        ...createAgentDetector(() => live),
+        usage: () => records,
+        notice: `Classifier: live (${model}), cache ${useCache ? "on" : "off"}. Transcript text from uncached eval cases is sent to the Gemini API.`,
+      };
     }
     default:
       return assertNever(kind);

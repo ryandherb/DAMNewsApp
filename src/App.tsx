@@ -3,6 +3,7 @@ import { useSpeechRecognition } from "./useSpeechRecognition";
 import { TranscriptText } from "./highlights/HighlightedText";
 import { VisualStage } from "./visuals/VisualStage";
 import { emptyVisuals, visualsReducer } from "./visuals/visualsState";
+import { DetectionLegend, DetectionSignals, DetectionText, useDetection } from "./detection";
 
 const HIGHLIGHTS_KEY = "transcript-highlights";
 const TEXT_SIZE_KEY = "transcript-text-size";
@@ -35,6 +36,9 @@ export function App() {
   const [visuals, dispatchVisuals] = useReducer(visualsReducer, emptyVisuals);
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
+  // Local demo wiring: on in `npm run dev`, off under Vitest so the existing highlight tests still apply.
+  const [detect, setDetect] = useState(import.meta.env.MODE !== "test");
+  const detection = useDetection(segments, detect);
   const transcriptRef = useRef<HTMLElement>(null);
   const followLatest = useRef(true);
 
@@ -107,6 +111,13 @@ export function App() {
         >
           Highlight key phrases
         </button>
+        <button
+          type="button"
+          aria-pressed={detect}
+          onClick={() => setDetect((on) => !on)}
+        >
+          Detect visuals
+        </button>
         <div className="text-size" role="group" aria-label="Text size">
           <button
             type="button"
@@ -134,7 +145,15 @@ export function App() {
         </p>
       )}
 
-      {highlights && (
+      {detection.error && (
+        <p role="alert" className="error">
+          {detection.error}
+        </p>
+      )}
+
+      {detect && <DetectionLegend />}
+
+      {highlights && !detect && (
         <p className="legend">
           Key phrases: <mark className="hl hl-term">Term</mark>{" "}
           <mark className="hl hl-formula">Formula</mark>
@@ -161,17 +180,30 @@ export function App() {
           <div role="log" aria-live="polite" aria-relevant="additions">
             {segments.map((segment) => (
               <p key={segment.id}>
-                <TranscriptText text={segment.text} enabled={highlights} />
+                {detect ? (
+                  <DetectionText
+                    text={segment.text}
+                    keywords={detection.keywordsBySegment.get(segment.id)}
+                  />
+                ) : (
+                  <TranscriptText text={segment.text} enabled={highlights} />
+                )}
               </p>
             ))}
           </div>
           {interim && (
             <p className="interim" aria-hidden="true">
-              <TranscriptText text={interim} enabled={highlights} interim />
+              {detect ? (
+                <DetectionText text={interim} />
+              ) : (
+                <TranscriptText text={interim} enabled={highlights} interim />
+              )}
             </p>
           )}
         </section>
       </div>
+
+      {detect && <DetectionSignals signals={detection.signals} classifier={detection.classifier} />}
     </main>
   );
 }

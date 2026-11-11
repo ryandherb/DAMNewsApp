@@ -30,7 +30,8 @@ export const classifierOutputSchema = z.object({
   visualType: visualTypeSchema,
   modeHint: modeHintSchema,
   confidence: z.number().finite().min(0).max(1),
-  keywords: z.array(z.string().max(100)).max(20),
+  // The LLM no longer emits keywords; the agent falls back to prefilter matches when this is empty.
+  keywords: z.array(z.string().max(100)).max(20).default([]),
   followsSignalId: z.string().min(1).max(128).nullish(),
 });
 export type ClassifierOutput = z.infer<typeof classifierOutputSchema>;

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import cases from "../__fixtures__/cases.json";
 import { alwaysFalseDetector } from "./placeholderDetector";
 import type { Subject, VisualType } from "../contracts";
-import { evaluate, formatReport } from "./runEval";
+import { createAgentDetector, createOracleClassifier } from "./agentDetector";
+import { evaluate, formatComparison, formatReport, formatTrace, furthestStage } from "./runEval";
 import { evalCasesSchema, type Detector, type EvalCase } from "./types";
 
 const fixtures = evalCasesSchema.parse(cases);
@@ -146,5 +147,80 @@ describe("evaluate", () => {
     expect(text).toMatch(/False positives[^\n]*\(1\):\n {2}fp /);
     expect(text).toMatch(/Misses[^\n]*\(1\):\n {2}fn /);
     expect(text).toMatch(/Wrong category[^\n]*\(1\):\n {2}mode-bad .*expected=econ\/graph\/dynamic predicted=econ\/graph\/static/);
+  });
+});
+
+describe("trace diagnostics", () => {
+  const mk = (id: string, chunks: string[], shouldTrigger: boolean): EvalCase => ({
+    id,
+    chunks,
+    shouldTrigger,
+    expectedSubject: shouldTrigger ? "econ" : "other",
+    expectedVisualType: shouldTrigger ? "graph" : "none",
+    expectedMode: "static",
+    noisyAsr: false,
+  });
+
+  it("picks the furthest stage, later chunks winning ties", () => {
+    const t = (chunk: number, stage: "no-escalate" | "below-threshold" | "emitted") => ({ chunk, stage, windowText: "", matchedRules: [] });
+    expect(furthestStage([])).toBeUndefined();
+    expect(furthestStage([t(0, "below-threshold"), t(1, "no-escalate")])).toMatchObject({ stage: "below-threshold", chunk: 0 });
+    expect(furthestStage([t(0, "emitted"), t(1, "emitted")])).toMatchObject({ chunk: 1 });
+  });
+
+  it("tallies stages for misses and false positives, per-type recall, and classifier calls", async () => {
+    const cases = [
+      mk("hit", ["here is the demand curve with price on the vertical axis"], true),
+      mk("silent", ["good morning everyone"], true), // missed: prefilter never escalates
+      mk("fp", ["here is the demand curve with price on the vertical axis"], false), // oracle says no
+    ];
+    const { detector } = createAgentDetector((c) => createOracleClassifier(c.id === "fp" ? { ...c, shouldTrigger: true, expectedSubject: "econ", expectedVisualType: "graph" } : c));
+    const report = await evaluate(detector, cases);
+    expect(report.stageCounts.falseNegatives["no-escalate"]).toBe(1);
+    expect(report.stageCounts.falsePositives.emitted).toBe(1);
+    expect(report.recallByType.graph).toEqual({ triggered: 1, total: 2, recall: 0.5 });
+    expect(report.recallByType.formula.recall).toBeNull();
+    expect(report.classifierCalls).toEqual({ total: 2, perCase: 2 / 3, max: 1 });
+    const text = formatReport(report);
+    expect(text).toContain("furthest=no-escalate");
+    expect(text).toContain("furthest=emitted");
+    expect(text).toContain("calls=1");
+    expect(formatComparison([{ name: "cases", report }, { name: "holdout", report }])).toMatch(/graph recall\s+50\.0% \(1\/2\)\s+50\.0% \(1\/2\)/);
+  });
+
+  it("formats a full single-case trace", async () => {
+    const c = mk("t1", ["good morning", "here is the demand curve with price on the vertical axis"], true);
+    const { detector } = createAgentDetector(createOracleClassifier);
+    const verdict = await detector(c.chunks, c);
+    const text = formatTrace(c, verdict.diagnostics?.traces ?? [], verdict.diagnostics?.classifierCalls ?? 0);
+    expect(text).toContain("chunk 0:");
+    expect(text).toContain("stage:   no-escalate");
+    expect(text).toContain("stage:   emitted");
+    expect(text).toContain("classifier calls: 1");
+  });
+
+  it("omits diagnostics for detectors that do not report them", async () => {
+    const report = await evaluate(alwaysFalseDetector, [mk("x", ["a"], true)]);
+    expect(report.classifierCalls).toBeNull();
+    expect(report.misses[0]?.furthest).toBeUndefined();
+  });
+});
+
+describe("formatSweep", () => {
+  it("computes precision and recall per threshold from recorded confidences", async () => {
+    const { formatSweep } = await import("./runEval");
+    const base = { total: 0 } as never;
+    const report = {
+      ...(base as object),
+      candidates: [
+        { shouldTrigger: true, confidence: 0.95 },
+        { shouldTrigger: true, confidence: 0.55 },
+        { shouldTrigger: false, confidence: 0.65 },
+        { shouldTrigger: false, confidence: null },
+      ],
+    } as never;
+    const out = formatSweep([{ name: "cases", report }], [0.5, 0.7]);
+    expect(out).toMatch(/cases\s+0\.5\s+66\.7%\s+100\.0%\s+2\s+1\s+0/);
+    expect(out).toMatch(/cases\s+0\.7\s+100\.0%\s+50\.0%\s+1\s+0\s+1/);
   });
 });

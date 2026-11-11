@@ -25,5 +25,3 @@ Output fields:
   <recent_signals> (for example "now shift it right", "add 1991 to that"). Otherwise "static".
 - followsSignalId: for dynamic, the id from <recent_signals> being modified; otherwise null.
 - confidence: 0 to 1. Be honest; if the reference is ambiguous, lower it or set shouldVisualize false.
-- keywords: up to 6 words or phrases copied exactly from <window> that triggered your decision.
-  Never invent details. If you cannot ground a keyword in the window, leave it out.

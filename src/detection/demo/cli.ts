@@ -1,6 +1,6 @@
 // Usage: npm run demo:detection -- <transcript.txt> [--speed 1|10|0] [--json] [--out signals.jsonl] ...
 // Replays a transcript through the detection agent (session -> prefilter -> classifier).
-// Uses the LLM classifier when ANTHROPIC_API_KEY is set, otherwise the offline rules classifier.
+// Uses the LLM classifier when GEMINI_API_KEY is set, otherwise the offline rules classifier.
 
 import { appendFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
