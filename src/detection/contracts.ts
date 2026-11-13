@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-// TODO(provisional): these contracts are NOT agreed with teammates yet. Keep them in
-// this one file until they are; expect field names and bounds to change. Once agreed,
-// move to shared/ with the rest of the protocol and bump schemaVersion if breaking.
+// The Information Agent reads windowText, startMs, endMs and subject from
+// DetectionSignal (see docs/pipeline-handoff.md, "Decisions"). Those four are locked;
+// the rest is Detection's to change. Move to shared/ with the rest of the protocol
+// once the npm workspaces exist, and bump schemaVersion if breaking.
 
 const MAX_TEXT_LENGTH = 10_000;
 const MAX_ID_LENGTH = 128;
