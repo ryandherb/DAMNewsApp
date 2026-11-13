@@ -54,6 +54,7 @@ Code is grouped by feature under `src/features/`, each with its own `components/
 - `src/features/pipeline/`: the server-side pipeline, shared by the Detection, Information, and Generation agents. Pure TypeScript, no React or browser APIs.
   - `templates/`: the Templates catalog (math formulas, math graphs, econ graphs, history timelines), their zod payload schemas, and `validateTemplatePayload`, which the Generation Agent runs on everything it fills
   - `information/`: the Information Agent. Given the Detection Agent's trigger, it picks subject, template, static/dynamic, and create vs. update. `createModelInformationAgent` asks a model and falls back to the offline `createHeuristicInformationAgent` on timeout. `anthropicModel.ts` is the Claude adapter and is **server-only** (needs `ANTHROPIC_API_KEY`); nothing in the UI imports it yet. Test cases live in `fixtures/information/cases.json`.
+  - **Hand-off to Detection and Generation:** see [docs/pipeline-handoff.md](docs/pipeline-handoff.md) for each stage's input and output, and [fixtures/pipeline/handoff-examples.json](fixtures/pipeline/handoff-examples.json) for a worked example per template. `informationContextFromDetection` turns a Detection signal into the Information Agent's input.
 - `src/App.tsx`: the UI
 - `src/tests/`: app-level tests
 
