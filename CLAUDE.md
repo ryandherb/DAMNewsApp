@@ -57,9 +57,10 @@ Browser mic → [capture] → WebSocket│→ [STT adapter] → Detection Agent
   security" below). Handles auth at login and writes the user record at account
   creation.
 
-None of `Detection Agent` / `Information Agent` / `Generation Agent` / `Templates`
-/ `Database` exist in the repo yet — see [README.md](README.md)'s "Known limits."
-Today's code is Front End capture + browser Web Speech API only, no server.
+Status: `Detection Agent` (`src/detection/`), `Information Agent` and `Templates`
+(`src/features/pipeline/`) and the `Database` schema (`supabase/`) exist. The
+`Generation Agent` and graph/timeline rendering don't yet. How the stages connect:
+[docs/pipeline-handoff.md](docs/pipeline-handoff.md).
 
 ### Contracts
 
@@ -108,6 +109,8 @@ Current features:
 - `features/highlights/`: key-phrase tagging. `utils/` holds the taggers (`tagPhrases`, `formulaTagger`, `termTagger`, `mergeSpans`); `components/HighlightedText.tsx` marks spans; `types.ts` holds shared span types.
 - `features/theme/`: `useTheme.ts`, the opt-in dark mode (light by default, ignores the device setting), applied to `<html data-theme>` before first render.
 - `features/visuals/`: prototype visual stage. `visualsState.ts` (reducer + selectors), `sampleVisuals.ts`, and `components/` (`VisualStage`, `VisualFigure`).
+- `features/pipeline/`: server-side pipeline, pure TS. `templates/` (catalog, zod payload schemas, `validateTemplatePayload`) and `information/` (Information Agent: heuristic, model, and `informationContextFromDetection`). `anthropicModel.ts` is server-only.
+- `src/detection/` (outside `features/`, kept as merged): the Detection Agent. Import from its `index.ts`; server-only LLM code isn't exported there.
 
 Rules:
 
