@@ -12,7 +12,7 @@ Information Agent ──InformationDecision──▶ Generation Agent ──Fill
 
 ## 1. Detection → Information
 
-The Detection Agent (branch `feature/detection-agent`, `src/detection/contracts.ts`) emits a `DetectionSignal`. Turn it into the Information Agent's input with one call:
+The Detection Agent (`src/detection/`, contract in `src/detection/contracts.ts`) emits a `DetectionSignal`. Turn it into the Information Agent's input with one call:
 
 ```ts
 import { informationContextFromDetection, createHeuristicInformationAgent } from "src/features/pipeline/information";
@@ -39,7 +39,8 @@ Points to settle with the Detection owner:
 
 - **Subjects.** Detection's subjects are `math | econ | history | other`, and the templates cover `math | econ | history`.
 - **Visual types.** Detection's visual types are `formula | graph | timeline | none`, which map to `math.formula`, `math.graph`/`econ.graph` and `history.timeline`. Detection's `PROGRESS.md` also mentions `table` and `flowchart`, but there are no templates for those yet.
-- **Provisional contract.** Detection's contract is marked provisional. If its fields change, `DetectionTrigger` in `information/fromDetection.ts` stops matching and the call site fails to compile, which is the intended warning.
+- **Provisional contract.** Detection's contract is marked provisional. `DetectionTrigger` in `information/fromDetection.ts` is a `Pick` of the real `DetectionSignal`, so a renamed field fails to compile. The example signals are also checked against `detectionSignalSchema`.
+- **End to end.** The end-to-end test in `handoff.test.ts` runs a spoken econ explanation through the real Detection Agent (rules classifier) into the Information Agent, offline.
 
 ## 2. Information → Generation
 

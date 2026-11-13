@@ -1,21 +1,14 @@
+import type { DetectionSignal } from "../../../detection";
 import { SubjectSchema } from "../templates/schema";
 import type { CurrentVisualSummary, InformationContext } from "./types";
 
 /**
- * The fields of the Detection Agent's `DetectionSignal` (branch
- * `feature/detection-agent`, `src/detection/contracts.ts`) that the Information
- * Agent reads. Declared structurally so this module doesn't depend on that
- * branch: any `DetectionSignal` satisfies it. If Detection renames these
- * fields, the call site stops compiling, which is the point.
+ * The fields of the Detection Agent's `DetectionSignal` (`src/detection/contracts.ts`)
+ * that the Information Agent reads. A `Pick`, so if Detection renames one of
+ * these fields this file stops compiling instead of silently reading undefined.
+ * `windowText` is the transcript: ephemeral, never log or persist it.
  */
-export interface DetectionTrigger {
-  /** Recent transcript the signal fired on. Ephemeral: never log or persist. */
-  windowText: string;
-  startMs: number;
-  endMs: number;
-  /** Detection's guess. "other" (or anything we have no template for) is ignored. */
-  subject: string;
-}
+export type DetectionTrigger = Pick<DetectionSignal, "windowText" | "startMs" | "endMs" | "subject">;
 
 /**
  * Detection → Information hand-off. Detection only knows the transcript; the
