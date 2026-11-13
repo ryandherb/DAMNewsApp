@@ -65,7 +65,8 @@ select results_eq('select id from public.detection_events', $$values ('a3000000-
 select results_eq('select id from public.visuals', $$values ('a4000000-0000-0000-0000-000000000000'::uuid)$$, 'visuals: A sees only own');
 select results_eq('select session_id from public.lecture_notes', $$values ('a2000000-0000-0000-0000-000000000000'::uuid)$$, 'lecture_notes: A sees only own');
 select is_empty('select id from public.usage_ledger', 'usage_ledger: hidden from students (cost data)');
-select is((select count(*) from public.templates), 1::bigint, 'templates: readable by signed-in users');
+-- 4 seeded templates (20261113220000_seed_templates.sql) + test.graph
+select is((select count(*) from public.templates), 5::bigint, 'templates: readable by signed-in users');
 select results_eq('select used_seconds, limit_seconds from public.my_free_tier_usage()', $$values (600::bigint, 18000)$$, 'my_free_tier_usage: A sees own hours only');
 
 -- ---------------------------------------------------------------------------
