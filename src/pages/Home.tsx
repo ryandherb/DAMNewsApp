@@ -3,6 +3,8 @@ import { useSpeechRecognition } from "../features/speech/useSpeechRecognition";
 import { TranscriptText } from "../features/highlights/components/HighlightedText";
 import { VisualStage } from "../features/visuals/components/VisualStage";
 import { emptyVisuals, visualsReducer } from "../features/visuals/visualsState";
+import { Icon } from "../components/Icon";
+import { useTheme } from "../features/theme/useTheme";
 
 const HIGHLIGHTS_KEY = "transcript-highlights";
 const TEXT_SIZE_KEY = "transcript-text-size";
@@ -15,7 +17,9 @@ const BOTTOM_THRESHOLD_PX = 40;
 function loadTextSize() {
   try {
     const saved = Number(localStorage.getItem(TEXT_SIZE_KEY));
-    return saved >= MIN_TEXT_SIZE && saved <= MAX_TEXT_SIZE ? saved : DEFAULT_TEXT_SIZE;
+    return saved >= MIN_TEXT_SIZE && saved <= MAX_TEXT_SIZE
+      ? saved
+      : DEFAULT_TEXT_SIZE;
   } catch {
     return DEFAULT_TEXT_SIZE;
   }
@@ -35,7 +39,10 @@ export function Home() {
   const [visuals, dispatchVisuals] = useReducer(visualsReducer, emptyVisuals);
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
-  const transcriptRef = useRef<HTMLElement>(null);
+  const { theme, toggle: toggleTheme } = useTheme();
+  // Display options fold behind one button on narrow screens; always shown on wide ones.
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const transcriptRef = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
 
   useEffect(() => {
@@ -69,108 +76,162 @@ export function Home() {
   if (!supported) {
     return (
       <main className="app">
-        <h1>Lecture Transcription</h1>
-        <p role="alert" className="error">
-          This browser doesn't support live speech recognition. Please open this
-          page in Chrome or Edge.
-        </p>
+        <header className="topbar">
+          <div className="brand">
+            <h1>Lecture Transcription</h1>
+          </div>
+        </header>
+        <div className="workspace graph-paper">
+          <p role="alert" className="error">
+            This browser doesn't support live speech recognition. Please open
+            this page in Chrome or Edge.
+          </p>
+        </div>
       </main>
     );
   }
 
   const listening = status === "listening";
   const empty = segments.length === 0 && !interim;
+  const lastIndex = segments.length - 1;
 
   return (
     <main className="app">
-      <h1>Lecture Transcription</h1>
+      <header className="topbar">
+        <div className="brand">
+          <h1>Lecture Transcription</h1>
+          <p role="status" className="status">
+            <span
+              className={listening ? "dot dot-on" : "dot"}
+              aria-hidden="true"
+            />
+            {listening ? "Listening" : "Stopped"}
+          </p>
+        </div>
 
-      <div className="controls">
-        <button
-          type="button"
-          className="primary"
-          onClick={listening ? stop : start}
-        >
-          {listening ? "Stop listening" : "Start listening"}
-        </button>
-        <button type="button" onClick={clear} disabled={empty}>
-          Clear
-        </button>
-        <p role="status" className="status">
-          <span className={listening ? "dot dot-on" : "dot"} aria-hidden="true" />
-          {listening ? "Listening" : "Stopped"}
-        </p>
-        <button
-          type="button"
-          aria-pressed={highlights}
-          onClick={() => setHighlights((on) => !on)}
-        >
-          Highlight key phrases
-        </button>
-        <div className="text-size" role="group" aria-label="Text size">
+        <div className="toolbar">
           <button
             type="button"
-            aria-label="Smaller text"
-            disabled={textSize <= MIN_TEXT_SIZE}
-            onClick={() => setTextSize((s) => s - TEXT_SIZE_STEP)}
+            className="options-toggle"
+            aria-expanded={optionsOpen}
+            aria-controls="display-options"
+            onClick={() => setOptionsOpen((open) => !open)}
           >
-            A−
+            <Icon name="options" />
+            Display
           </button>
-          <span>{textSize}%</span>
+          <div
+            id="display-options"
+            className={
+              optionsOpen ? "display-options is-open" : "display-options"
+            }
+          >
+            <button
+              type="button"
+              aria-pressed={highlights}
+              onClick={() => setHighlights((on) => !on)}
+            >
+              Highlight key phrases
+            </button>
+            <div className="text-size" role="group" aria-label="Text size">
+              <button
+                type="button"
+                aria-label="Smaller text"
+                disabled={textSize <= MIN_TEXT_SIZE}
+                onClick={() => setTextSize((s) => s - TEXT_SIZE_STEP)}
+              >
+                A−
+              </button>
+              <span className="size-value">{textSize}%</span>
+              <button
+                type="button"
+                aria-label="Larger text"
+                disabled={textSize >= MAX_TEXT_SIZE}
+                onClick={() => setTextSize((s) => s + TEXT_SIZE_STEP)}
+              >
+                A+
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-pressed={theme === "dark"}
+              onClick={toggleTheme}
+            >
+              <Icon name="theme" />
+              Dark mode
+            </button>
+            <button type="button" onClick={clear} disabled={empty}>
+              <Icon name="clear" />
+              Clear
+            </button>
+          </div>
           <button
             type="button"
-            aria-label="Larger text"
-            disabled={textSize >= MAX_TEXT_SIZE}
-            onClick={() => setTextSize((s) => s + TEXT_SIZE_STEP)}
+            className="primary"
+            onClick={listening ? stop : start}
           >
-            A+
+            <Icon name={listening ? "stop" : "mic"} />
+            {listening ? "Stop listening" : "Start listening"}
           </button>
         </div>
-      </div>
+      </header>
 
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-
-      {highlights && (
-        <p className="legend">
-          Key phrases: <mark className="hl hl-term">Term</mark>{" "}
-          <mark className="hl hl-formula">Formula</mark>
-        </p>
-      )}
-
-      <div className="workspace">
-        <VisualStage state={visuals} dispatch={dispatchVisuals} />
-
-        <section
-          ref={transcriptRef}
-          className="transcript"
-          style={{ fontSize: `${textSize}%` }}
-          aria-label="Transcript"
-          tabIndex={0}
-          onScroll={handleScroll}
-        >
-          {empty && (
-            <p className="placeholder">
-              {listening ? "Waiting for speech…" : "Press Start listening, then speak."}
+      <div className="desk">
+        <div className="workspace graph-paper">
+          {error && (
+            <p role="alert" className="error">
+              {error}
             </p>
           )}
-          {/* Only final text is announced; interim words get revised constantly. */}
-          <div role="log" aria-live="polite" aria-relevant="additions">
-            {segments.map((segment) => (
-              <p key={segment.id}>
-                <TranscriptText text={segment.text} enabled={highlights} />
+          <VisualStage state={visuals} dispatch={dispatchVisuals} />
+        </div>
+
+        <div className="notebook">
+          <div className="notebook-head">
+            <h2>Transcript</h2>
+            {highlights && (
+              <p className="legend">
+                <mark className="hl hl-term">Term</mark>
+                <mark className="hl hl-formula">Formula</mark>
               </p>
-            ))}
+            )}
           </div>
-          {interim && (
-            <p className="interim" aria-hidden="true">
-              <TranscriptText text={interim} enabled={highlights} interim />
-            </p>
-          )}
-        </section>
+          <div
+            ref={transcriptRef}
+            className="notebook-page"
+            style={{ fontSize: `${textSize}%` }}
+            aria-label="Transcript"
+            role="region"
+            tabIndex={0}
+            onScroll={handleScroll}
+          >
+            {empty && (
+              <p className="line notebook-placeholder">
+                {listening
+                  ? "Waiting for speech…"
+                  : "Press Start listening, then speak."}
+              </p>
+            )}
+            {/* Only final text is announced; interim words get revised constantly. */}
+            <div role="log" aria-live="polite" aria-relevant="additions">
+              {segments.map((segment, i) => (
+                <p
+                  key={segment.id}
+                  className={
+                    i === lastIndex && !interim ? "line line-now" : "line"
+                  }
+                >
+                  <TranscriptText text={segment.text} enabled={highlights} />
+                </p>
+              ))}
+            </div>
+            {interim && (
+              <p className="line line-now interim" aria-hidden="true">
+                <TranscriptText text={interim} enabled={highlights} interim />
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );

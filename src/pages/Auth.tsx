@@ -32,27 +32,36 @@ export default function Auth() {
     const text = copy[mode];
 
     return (
-        <main className="auth">
+        <main className="auth graph-paper">
             <section className="auth-card" aria-labelledby="auth-title">
-                <header className="auth-header">
+                <div className="auth-masthead">
                     <p className="auth-brand">Lecture Transcription</p>
-                    <h1 id="auth-title">{text.title}</h1>
-                    <p className="auth-subtitle">{text.subtitle}</p>
-                </header>
+                    <p className="auth-tagline">
+                        Live captions and the <mark>graphs</mark>, <mark>equations</mark> and
+                        timelines from every lecture, at your text size.
+                    </p>
+                </div>
 
-                {/* key resets fields and errors when switching modes */}
-                <AuthForm key={mode} mode={mode} onSuccess={() => navigate("/home")} />
+                <div className="auth-body">
+                    <header className="auth-header">
+                        <h1 id="auth-title">{text.title}</h1>
+                        <p className="auth-subtitle">{text.subtitle}</p>
+                    </header>
 
-                <p className="auth-switch">
-                    {text.switchPrompt}{" "}
-                    <button
-                        type="button"
-                        className="link-button"
-                        onClick={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
-                    >
-                        {text.switchAction}
-                    </button>
-                </p>
+                    {/* key resets fields and errors when switching modes */}
+                    <AuthForm key={mode} mode={mode} onSuccess={() => navigate("/home")} />
+
+                    <p className="auth-switch">
+                        {text.switchPrompt}{" "}
+                        <button
+                            type="button"
+                            className="link-button"
+                            onClick={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
+                        >
+                            {text.switchAction}
+                        </button>
+                    </p>
+                </div>
             </section>
         </main>
     );

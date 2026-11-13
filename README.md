@@ -25,7 +25,9 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 ### Accessibility
 
 - Text size control, remembered between visits
-- Light and dark themes that follow the system setting
+- The transcript is written on a ruled notebook page beside visuals drawn on graph paper
+- Light theme by default; a Dark mode toggle switches to dark, remembered between visits
+- Text meets WCAG AAA contrast (7:1); see [DESIGN.md](DESIGN.md) for the design system
 - Screen readers announce finished text only, not words still being revised
 - All controls work from the keyboard
 - Auto-scroll follows the newest text and pauses when you scroll up; scroll back to the bottom to resume
