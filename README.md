@@ -1,11 +1,24 @@
 # DAMNewsApp
 The Convergent TX DAM news app for fall 2026
 
-## Lecture transcription demo
+## Lecture Transcription
 
-Visually impaired students, especially at the back of a classroom, can miss what a lecturer shows visually: graphs, diagrams, equations. The long-term goal is an app that turns lecture speech into those visuals ("sound-to-graph").
+Deaf, hard-of-hearing and low-vision students can miss what a lecturer says and what they draw on the board. The app listens to the lecture, shows a live transcript in large, high-contrast text, and rebuilds the lecturer's visuals (graphs, equations, timelines) on the student's screen.
 
-This demo is the first slice: **live voice transcription** in large, high-contrast text. It doesn't generate any visuals yet.
+### What works today
+
+| Piece | Status | Where |
+|---|---|---|
+| Live transcript, highlighting, text size, dark mode | Working (Chrome or Edge) | `src/features/speech`, `transcript`, `highlights`, `theme`, `pages/Home.tsx` |
+| Design: graph-paper stage and notebook transcript | Working | [DESIGN.md](DESIGN.md), `src/App.css` |
+| **Detection Agent**: decides *when* a visual belongs on screen | Working: offline rules classifier, or Gemini with `GEMINI_API_KEY` | `src/detection/` ([PROGRESS.md](src/detection/PROGRESS.md)) |
+| **Information Agent**: picks subject, template, static/dynamic, new or update | Working: offline heuristic, or Claude with `ANTHROPIC_API_KEY` | `src/features/pipeline/information/` |
+| **Templates**: math formula, math graph, econ graph, history timeline | Working, and seeded in the database | `src/features/pipeline/templates/`, `supabase/migrations/` |
+| **Generation Agent**: fills the chosen template | Not started | contract in [docs/pipeline-handoff.md](docs/pipeline-handoff.md) |
+| Rendering graph and timeline visuals | Not started (formulas render) | TEC-20 |
+| Database: accounts, classes, sessions, visuals, notes, usage | Schema and tests done | `supabase/` |
+
+**How the agents connect, field by field, with a worked example per template: [docs/pipeline-handoff.md](docs/pipeline-handoff.md).**
 
 ### Run it
 
@@ -18,9 +31,14 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 
 | Command         | What it does                   |
 | --------------- | ------------------------------ |
-| `npm run dev`   | Starts the local dev server    |
-| `npm test`      | Runs the tests                 |
+| `npm run dev`   | Starts the local dev server, including the Detection API at `/api/detection` |
+| `npm test`      | Runs the tests |
+| `npm run typecheck` | Type-checks without building |
 | `npm run build` | Type-checks and builds `dist/` |
+| `npm run eval`  | Scores the Detection Agent on labeled transcripts (`-- --classifier=rules\|live`) |
+| `npm run demo:detection` / `demo:detection:web` | Detection demos in the terminal or a web page |
+
+API keys go in environment variables, never in code: `GEMINI_API_KEY` in `src/detection/.env` (copy `src/detection/.env.example`), and `ANTHROPIC_API_KEY` for the Information Agent's model. Without them, both agents use their offline fallback.
 
 ### Accessibility
 
@@ -57,7 +75,8 @@ Code is grouped by feature under `src/features/`, each with its own `components/
   - `templates/`: the Templates catalog (math formulas, math graphs, econ graphs, history timelines), their zod payload schemas, and `validateTemplatePayload`, which the Generation Agent runs on everything it fills
   - `information/`: the Information Agent. Given the Detection Agent's trigger, it picks subject, template, static/dynamic, and create vs. update. `createModelInformationAgent` asks a model and falls back to the offline `createHeuristicInformationAgent` on timeout. `anthropicModel.ts` is the Claude adapter and is **server-only** (needs `ANTHROPIC_API_KEY`); nothing in the UI imports it yet. Test cases live in `fixtures/information/cases.json`.
   - **Hand-off to Detection and Generation:** see [docs/pipeline-handoff.md](docs/pipeline-handoff.md) for each stage's input and output, and [fixtures/pipeline/handoff-examples.json](fixtures/pipeline/handoff-examples.json) for a worked example per template. `informationContextFromDetection` turns a Detection signal into the Information Agent's input.
-- `src/App.tsx`: the UI
+- `src/detection/`: the Detection Agent: transcript window, prefilter, classifier (rules or Gemini), and its eval and demos. Server-only LLM code is not exported from `index.ts`.
+- `src/pages/`: the sign-in and lecture screens; `src/App.tsx` holds the routes
 - `src/tests/`: app-level tests
 
 ## Database (Supabase)
