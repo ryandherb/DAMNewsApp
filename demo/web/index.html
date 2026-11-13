@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detection prefilter demo</title>
+<style>
+  :root { --bg:#fff; --fg:#1a1a1a; --muted:#5c5c5c; --line:#d0d0d0; --mark:#ffe08a; --badge-bg:#1f4e8c; --badge-fg:#fff; --kw:#ffb347; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16181c; --fg:#e8e8e8; --muted:#a0a0a0; --line:#3a3d44; --mark:#7a5c00; --badge-bg:#8ab4f8; --badge-fg:#10223d; --kw:#a85d00; }
+  }
+  body { margin:0 auto; max-width:50rem; padding:1rem 16px 3rem; font:16px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  h1 { font-size:1.3rem; }
+  textarea { width:100%; box-sizing:border-box; min-height:9rem; font:inherit; padding:.5rem; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; }
+  button { font:inherit; padding:.4rem 1rem; margin:.5rem .5rem .5rem 0; }
+  button:focus-visible, textarea:focus-visible { outline:3px solid var(--badge-bg); outline-offset:2px; }
+  #panel { border:1px solid var(--line); border-radius:4px; padding:.5rem 1rem; min-height:4rem; }
+  .chunk { margin:.5rem 0; }
+  .ts { color:var(--muted); font-variant-numeric:tabular-nums; margin-right:.5em; }
+  mark { background:var(--mark); color:inherit; text-decoration:underline; padding:0 1px; }
+  .badge { display:inline-block; margin-left:.5em; padding:0 .5em; border-radius:1em; background:var(--badge-bg); color:var(--badge-fg); font-size:.8rem; font-weight:600; }
+  #status { color:var(--muted); }
+  mark.kw { background:var(--kw); font-weight:700; text-decoration:underline double; }
+  #classifier { color:var(--muted); font-size:.9rem; }
+  #signals { display:grid; gap:.5rem; margin:0; padding:0; list-style:none; }
+  .card { border:1px solid var(--line); border-left:6px solid var(--badge-bg); border-radius:4px; padding:.5rem .75rem; }
+  .card h3 { margin:0 0 .25rem; font-size:1rem; }
+  .card .meta { color:var(--muted); font-size:.85rem; }
+  .card .kws { margin:.25rem 0 0; }
+  .card .kws mark { margin-right:.35em; }
+</style>
+</head>
+<body>
+<h1>Detection prefilter demo</h1>
+<p>Paste a transcript, one chunk per line (optional <code>mm:ss</code> prefix). Each line is run through the real prefilter on its own. Matches are highlighted and chunks that would escalate get a badge.</p>
+<label for="input">Transcript</label>
+<textarea id="input" spellcheck="false">00:00 Good morning everyone, let's get started.
+00:09 The derivative of x squared is two x.
+00:23 Plot that parabola on the graph, vertical axis is y.
+00:38 When demand goes up, the demand curve shifts right.
+01:10 The Roman Republic lasted from 509 BC until 27 BC.
+01:36 Thanks for coming, see you Wednesday.</textarea>
+<div>
+  <button id="replay" type="button">Replay</button>
+  <button id="stop" type="button" disabled>Stop</button>
+  <span id="status" role="status"></span>
+</div>
+<p id="classifier"></p>
+<h2 style="font-size:1.1rem">Transcript</h2>
+<div id="panel" aria-live="polite"></div>
+<h2 style="font-size:1.1rem">Signals</h2>
+<ul id="signals" aria-live="polite"><li id="no-signals" class="meta" style="color:var(--muted)">No signals yet.</li></ul>
+<script>
+"use strict";
+const DELAY_MS = 700;
+const CHUNK_MS = 2000;
+const STEP_MS = 3000;
+const $ = (id) => document.getElementById(id);
+const input = $("input"), panel = $("panel"), status = $("status"), replay = $("replay"), stop = $("stop");
+const signalsList = $("signals");
+let controller = null;
+let chunks = []; // rendered chunks: { startMs, endMs, text, textEl, matches, kw }
+
+fetch("/api/info").then((r) => r.json()).then((info) => {
+  $("classifier").textContent = "Classifier: " + info.classifier;
+}).catch(() => {});
+
+// Sort and merge overlapping/touching spans so each character is wrapped at most once.
+function mergeSpans(spans, length) {
+  const sorted = spans
+    .map((s) => ({ start: Math.max(0, s.start), end: Math.min(length, s.end) }))
+    .filter((s) => s.end > s.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const out = [];
+  for (const s of sorted) {
+    const last = out[out.length - 1];
+    if (last && s.start <= last.end) last.end = Math.max(last.end, s.end);
+    else out.push({ ...s });
+  }
+  return out;
+}
+
+const covers = (spans, a, b) => spans.some((s) => s.start <= a && b <= s.end);
+
+// Split the ORIGINAL text at every span boundary first, then emit each segment as a text node.
+// Text nodes are escaped by the DOM, so transcript content can never become markup, and the
+// offsets always refer to the untouched string. Keyword spans get <mark class="kw">.
+function renderText(parent, text, matches, keywords) {
+  const m = mergeSpans(matches, text.length);
+  const k = mergeSpans(keywords, text.length);
+  const cuts = new Set([0, text.length]);
+  for (const s of [...m, ...k]) { cuts.add(s.start); cuts.add(s.end); }
+  const points = [...cuts].sort((a, b) => a - b);
+  parent.replaceChildren();
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i], b = points[i + 1], segment = text.slice(a, b);
+    const isKw = covers(k, a, b), isMatch = covers(m, a, b);
+    if (!isKw && !isMatch) { parent.append(document.createTextNode(segment)); continue; }
+    const mark = document.createElement("mark");
+    if (isKw) mark.className = "kw";
+    mark.textContent = segment;
+    parent.append(mark);
+  }
+}
+
+function occurrences(text, word) {
+  const out = [], hay = text.toLowerCase(), needle = word.toLowerCase();
+  if (!needle) return out;
+  for (let at = hay.indexOf(needle); at !== -1; at = hay.indexOf(needle, at + needle.length)) {
+    out.push({ start: at, end: at + needle.length });
+  }
+  return out;
+}
+
+function parseLines(raw) {
+  let prevStart = -STEP_MS;
+  return raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((line) => {
+    const m = /^(\d{1,3}):([0-5]\d)\s+(.*)$/.exec(line);
+    const startMs = m ? (Number(m[1]) * 60 + Number(m[2])) * 1000 : prevStart + STEP_MS;
+    prevStart = startMs;
+    return { ts: m ? m[1] + ":" + m[2] : "", text: m ? m[3] : line, startMs, endMs: startMs + CHUNK_MS };
+  });
+}
+
+async function sendChunk(sessionId, chunk, signal) {
+  const res = await fetch("/api/chunk", {
+    method: "POST", headers: { "content-type": "application/json" }, signal,
+    body: JSON.stringify({ sessionId, text: chunk.text, startMs: chunk.startMs, endMs: chunk.endMs, isFinal: true }),
+  });
+  if (!res.ok) throw new Error("server returned " + res.status);
+  return res.json();
+}
+
+function appendChunk(chunk, result) {
+  const row = document.createElement("div");
+  row.className = "chunk";
+  if (chunk.ts) {
+    const ts = document.createElement("span");
+    ts.className = "ts";
+    ts.textContent = chunk.ts;
+    row.append(ts);
+  }
+  const textEl = document.createElement("span");
+  row.append(textEl);
+  const rec = { startMs: chunk.startMs, endMs: chunk.endMs, text: chunk.text, textEl, matches: result.matches, kw: [] };
+  renderText(textEl, rec.text, rec.matches, rec.kw);
+  chunks.push(rec);
+  if (result.escalate) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "prefilter: " + result.reasons.join(", ");
+    row.append(badge);
+  }
+  panel.append(row);
+  row.scrollIntoView({ block: "nearest" });
+}
+
+// Highlight a signal's keywords in the transcript chunks that fall inside its window.
+function highlightKeywords(signal) {
+  for (const rec of chunks) {
+    if (rec.startMs < signal.startMs || rec.endMs > signal.endMs) continue;
+    for (const word of signal.keywords) rec.kw.push(...occurrences(rec.text, word));
+    renderText(rec.textEl, rec.text, rec.matches, rec.kw);
+  }
+}
+
+function addSignalCard(signal) {
+  $("no-signals")?.remove();
+  const card = document.createElement("li");
+  card.className = "card";
+  const title = document.createElement("h3");
+  title.textContent = signal.subject + " / " + signal.visualType + " / " + signal.modeHint;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = signal.id + " · confidence " + signal.confidence.toFixed(2) +
+    (signal.followsSignalId ? " · follows " + signal.followsSignalId : "") +
+    " · " + (signal.startMs / 1000).toFixed(0) + "s–" + (signal.endMs / 1000).toFixed(0) + "s";
+  const kws = document.createElement("p");
+  kws.className = "kws";
+  for (const word of signal.keywords) {
+    const mark = document.createElement("mark");
+    mark.className = "kw";
+    mark.textContent = word;
+    kws.append(mark);
+  }
+  card.append(title, meta, kws);
+  signalsList.append(card);
+  highlightKeywords(signal);
+}
+
+const sleep = (ms, signal) => new Promise((resolve, reject) => {
+  const t = setTimeout(resolve, ms);
+  signal.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("aborted", "AbortError")); }, { once: true });
+});
+
+function setRunning(running) { replay.disabled = running; stop.disabled = !running; }
+
+replay.addEventListener("click", async () => {
+  const lines = parseLines(input.value);
+  panel.replaceChildren();
+  signalsList.replaceChildren();
+  const none = document.createElement("li");
+  none.id = "no-signals"; none.className = "meta"; none.style.color = "var(--muted)"; none.textContent = "No signals yet.";
+  signalsList.append(none);
+  chunks = [];
+  if (lines.length === 0) { status.textContent = "Nothing to replay."; return; }
+  controller = new AbortController();
+  const { signal } = controller;
+  const sessionId = crypto.randomUUID(); // a fresh server-side agent for every replay
+  setRunning(true);
+  status.textContent = "Replaying…";
+  let problems = 0;
+  try {
+    for (const [i, line] of lines.entries()) {
+      if (i > 0) await sleep(DELAY_MS, signal);
+      const result = await sendChunk(sessionId, line, signal);
+      appendChunk(line, result);
+      problems += result.errors.length;
+      for (const s of result.signals) addSignalCard(s);
+    }
+    status.textContent = problems ? "Done, with " + problems + " classifier problem(s); those chunks produced no signal." : "Done.";
+  } catch (err) {
+    status.textContent = err.name === "AbortError" ? "Stopped." : "Error: " + err.message;
+  } finally {
+    setRunning(false);
+    controller = null;
+  }
+});
+stop.addEventListener("click", () => controller?.abort());
+</script>
+</body>
+</html>

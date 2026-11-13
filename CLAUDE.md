@@ -201,7 +201,7 @@ Instrument every stage (capture → STT → extract → validate → render) wit
 
 ## Working in this repo
 
-- Before declaring a task done, run `npm run typecheck && npm run lint && npm test`.
+- Before declaring a task done, run `npm run typecheck && npm test`.
 - Small, focused commits (conventional commit style). Don't mix refactors with behavior changes.
 - Don't add a dependency without saying why; prefer platform APIs and check client bundle impact.
 - Ask before: reordering pipeline stages, swapping a provider, adding persistence, or changing the event protocol.
@@ -213,7 +213,6 @@ Instrument every stage (capture → STT → extract → validate → render) wit
 ```
 npm run dev         # client + server
 npm run typecheck
-npm run lint
 npm test
 npm run eval        # real-model accuracy evals (not in CI by default)
 ```

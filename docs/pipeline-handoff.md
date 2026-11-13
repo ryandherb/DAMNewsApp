@@ -12,7 +12,7 @@ Information Agent ──InformationDecision──▶ Generation Agent ──Fill
 
 ## 1. Detection → Information
 
-The Detection Agent (branch `feature/detection-agent`, `src/detection/contracts.ts`) emits a `DetectionSignal`. Turn it into the Information Agent's input with one call:
+The Detection Agent (`src/detection/`, contract in `src/detection/contracts.ts`) emits a `DetectionSignal`. Turn it into the Information Agent's input with one call:
 
 ```ts
 import { informationContextFromDetection, createHeuristicInformationAgent } from "src/features/pipeline/information";
@@ -35,11 +35,18 @@ Two inputs don't come from Detection. The session orchestrator supplies them:
 - **`currentVisuals`**: what the Front End is showing (`id`, `templateId`, `mode`, `title`, `updatedAtMs`). This is how a "then in 1917…" trigger updates the existing timeline instead of starting a new one.
 - **`nowMs`**: the session clock, in the same units as the signal's timestamps.
 
-Points to settle with the Detection owner:
+### Decisions (settled 2026-11-13)
 
-- **Subjects.** Detection's subjects are `math | econ | history | other`, and the templates cover `math | econ | history`.
-- **Visual types.** Detection's visual types are `formula | graph | timeline | none`, which map to `math.formula`, `math.graph`/`econ.graph` and `history.timeline`. Detection's `PROGRESS.md` also mentions `table` and `flowchart`, but there are no templates for those yet.
-- **Provisional contract.** Detection's contract is marked provisional. If its fields change, `DetectionTrigger` in `information/fromDetection.ts` stops matching and the call site fails to compile, which is the intended warning.
+These were open questions between Detection and Information. Each is now decided; change one only with a PR that updates this list.
+
+1. **Detection decides *when*; Information decides *what*.** Detection's `visualType` and `modeHint` stay useful inside Detection (its eval scores them), but the Information Agent doesn't read them. It sees the same text plus what's on screen, which Detection doesn't, so it makes the better template and static/dynamic call. One decider per question also means one place to debug.
+2. **Detection's subject is a hint, nothing more.** `math`, `econ` and `history` become `subjectHint`, which nudges the score toward that subject's templates. `other` is dropped.
+3. **No templates for `other`, tables or flowcharts yet.** Those signals produce no visual (the Information Agent returns `no-template`), which follows the "emit nothing rather than guess" rule. A new template goes through the steps in "Adding a template" below.
+4. **Updates follow the screen, not the signal chain.** Whether a trigger updates an existing visual is decided from `currentVisuals` (same template, dynamic, updated in the last 3 minutes). `followsSignalId` isn't used, because a signal can be rejected later in the pipeline and then has no visual to update.
+5. **Both confidence cut-offs stay, because they measure different things.** Detection's 0.6 is "a visual belongs here now"; Information's 0.5 is "this is the right template". A trigger has to pass both.
+6. **The contract is locked on the four fields Information reads.** `windowText`, `startMs`, `endMs` and `subject` (see `DetectionTrigger`, a `Pick` of `DetectionSignal`) don't change without updating this guide. Everything else in `DetectionSignal` is Detection's to change. The worked examples are also checked against `detectionSignalSchema`.
+
+**End to end:** a test in `handoff.test.ts` runs a spoken econ explanation through the real Detection Agent (rules classifier) into the Information Agent, offline.
 
 ## 2. Information → Generation
 
@@ -98,3 +105,11 @@ It also sorts timeline events. Never send an unvalidated payload.
 - **With Claude:** `createModelInformationAgent({ model: createAnthropicInformationModel(), fallback: createHeuristicInformationAgent() })`.
   - Import `createAnthropicInformationModel` from `information/anthropicModel` in **server code only**. It needs `ANTHROPIC_API_KEY` in the environment, never in the client bundle.
   - It falls back to the heuristic after 1.2 s.
+
+## Adding a template
+
+1. Add the payload schema to `src/features/pipeline/templates/schema.ts` and its id to `TemplateIdSchema`.
+2. Add a catalog entry in `catalog.ts`: subject, visual kind, the one-line `useWhen` the model reads, and keyword cues for the offline agent.
+3. Add its semantic checks to `validate.ts`.
+4. Add a version-1 row in a **new** migration under `supabase/migrations/` (generate `json_schema` with `z.toJSONSchema(schema, { io: "input" })`). `templatesMigration.test.ts` only checks the first seed file, so extend it to cover the new one.
+5. Add a worked example to `fixtures/pipeline/handoff-examples.json`, and a renderer on the Front End.

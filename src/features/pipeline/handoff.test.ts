@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createDetectionAgent, createRulesClassifier, detectionSignalSchema, type DetectionSignal } from "../../detection";
 import examples from "../../../fixtures/pipeline/handoff-examples.json";
 import { createHeuristicInformationAgent } from "./information/heuristicAgent";
 import { informationContextFromDetection } from "./information/fromDetection";
@@ -12,7 +13,7 @@ import { validateTemplatePayload } from "./templates/validate";
 
 interface Example {
   name: string;
-  detectionSignal: { windowText: string; startMs: number; endMs: number; subject: string };
+  detectionSignal: unknown;
   currentVisuals: CurrentVisualSummary[];
   nowMs: number;
   informationDecision: unknown;
@@ -26,7 +27,15 @@ describe("pipeline hand-off examples", () => {
 
   for (const ex of examples as Example[]) {
     describe(ex.name, () => {
-      const ctx = informationContextFromDetection(ex.detectionSignal, ex.currentVisuals, ex.nowMs);
+      const parsed = detectionSignalSchema.safeParse(ex.detectionSignal);
+
+      it("example Detection signal matches Detection's real contract", () => {
+        expect(parsed.success ? [] : parsed.error.issues).toEqual([]);
+      });
+
+      const ctx = parsed.success
+        ? informationContextFromDetection(parsed.data, ex.currentVisuals, ex.nowMs)
+        : informationContextFromDetection({ windowText: "", startMs: 0, endMs: 0, subject: "other" }, [], 0);
 
       it("example Information decision matches the schema", () => {
         expect(InformationDecisionSchema.safeParse(ex.informationDecision).success).toBe(true);
@@ -68,5 +77,38 @@ describe("informationContextFromDetection", () => {
   it("drops Detection's \"other\" subject instead of guessing", () => {
     const ctx = informationContextFromDetection({ ...trigger, subject: "other" }, [], 30);
     expect("subjectHint" in ctx).toBe(false);
+  });
+});
+
+describe("speech → Detection → Information, end to end (offline)", () => {
+  // The real Detection Agent with its offline rules classifier, feeding the real
+  // offline Information Agent. No network: this is what the hack-day wiring does.
+  it("a spoken econ explanation becomes an econ.graph decision", async () => {
+    const signals: DetectionSignal[] = [];
+    const detection = createDetectionAgent({
+      classifier: createRulesClassifier(),
+      onSignal: (s) => signals.push(s),
+      onError: () => {},
+    });
+    const lines = [
+      "let's look at the market for coffee",
+      "if demand increases the demand curve shifts right",
+      "and the equilibrium price rises",
+    ];
+    let t = 0;
+    for (const text of lines) {
+      await detection.push({ sessionId: "s1", text, startMs: t, endMs: t + 3000, isFinal: true });
+      t += 3000;
+    }
+    detection.close();
+
+    expect(signals.length).toBeGreaterThan(0);
+    const signal = signals[0]!;
+    const information = createHeuristicInformationAgent();
+    const result = await information.classify(
+      informationContextFromDetection(signal, [], signal.endMs),
+      live(),
+    );
+    expect(result.ok && result.value.templateId).toBe("econ.graph");
   });
 });
