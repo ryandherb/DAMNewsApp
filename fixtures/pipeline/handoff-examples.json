@@ -1,0 +1,156 @@
+[
+  {
+    "name": "quadratic formula",
+    "detectionSignal": {
+      "id": "sig-1",
+      "sessionId": "demo-session",
+      "windowText": "the quadratic formula says x equals negative b plus or minus the square root of b squared minus four a c all over two a",
+      "confidence": 0.86,
+      "subject": "math",
+      "visualType": "formula",
+      "modeHint": "static",
+      "keywords": ["quadratic formula", "square root"],
+      "startMs": 61000,
+      "endMs": 68000
+    },
+    "currentVisuals": [],
+    "nowMs": 68500,
+    "informationDecision": {
+      "subject": "math",
+      "templateId": "math.formula",
+      "mode": "static",
+      "target": { "action": "create" },
+      "title": "Quadratic formula",
+      "confidence": 0.9,
+      "sourceSpan": { "startMs": 61000, "endMs": 68000 },
+      "source": "model"
+    },
+    "filledTemplate": {
+      "templateId": "math.formula",
+      "payload": {
+        "latex": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+        "spokenForm": "x equals negative b plus or minus the square root of b squared minus four a c, all over two a"
+      }
+    }
+  },
+  {
+    "name": "parabola plot",
+    "detectionSignal": {
+      "id": "sig-2",
+      "sessionId": "demo-session",
+      "windowText": "if we graph y equals x squared we get a parabola with its vertex at the origin",
+      "confidence": 0.81,
+      "subject": "math",
+      "visualType": "graph",
+      "modeHint": "static",
+      "keywords": ["graph", "parabola", "vertex"],
+      "startMs": 120000,
+      "endMs": 125000
+    },
+    "currentVisuals": [],
+    "nowMs": 125400,
+    "informationDecision": {
+      "subject": "math",
+      "templateId": "math.graph",
+      "mode": "static",
+      "target": { "action": "create" },
+      "title": "y = x²",
+      "confidence": 0.88,
+      "sourceSpan": { "startMs": 120000, "endMs": 125000 },
+      "source": "model"
+    },
+    "filledTemplate": {
+      "templateId": "math.graph",
+      "payload": {
+        "xAxis": { "label": "x", "min": -4, "max": 4 },
+        "yAxis": { "label": "y", "min": -1, "max": 16 },
+        "curves": [{ "label": "y = x²", "expression": "x^2" }],
+        "points": [{ "x": 0, "y": 0, "label": "vertex (0, 0)" }]
+      }
+    }
+  },
+  {
+    "name": "demand shifts right",
+    "detectionSignal": {
+      "id": "sig-3",
+      "sessionId": "demo-session",
+      "windowText": "now if demand increases the demand curve shifts right and the equilibrium price rises",
+      "confidence": 0.9,
+      "subject": "econ",
+      "visualType": "graph",
+      "modeHint": "static",
+      "keywords": ["demand", "shifts right", "equilibrium"],
+      "startMs": 300000,
+      "endMs": 306000
+    },
+    "currentVisuals": [],
+    "nowMs": 306300,
+    "informationDecision": {
+      "subject": "econ",
+      "templateId": "econ.graph",
+      "mode": "dynamic",
+      "target": { "action": "create" },
+      "title": "Demand increases",
+      "confidence": 0.92,
+      "sourceSpan": { "startMs": 300000, "endMs": 306000 },
+      "source": "model"
+    },
+    "filledTemplate": {
+      "templateId": "econ.graph",
+      "payload": {
+        "xAxis": { "label": "Quantity", "min": 0, "max": 10 },
+        "yAxis": { "label": "Price", "min": 0, "max": 10 },
+        "curves": [
+          { "label": "S", "role": "supply", "points": [{ "x": 1, "y": 1 }, { "x": 9, "y": 9 }] },
+          { "label": "D1", "role": "demand", "points": [{ "x": 1, "y": 9 }, { "x": 9, "y": 1 }] },
+          { "label": "D2", "role": "demand", "points": [{ "x": 3, "y": 9 }, { "x": 10, "y": 2 }] }
+        ],
+        "shifts": [{ "from": "D1", "to": "D2" }],
+        "markers": [
+          { "x": 5, "y": 5, "label": "E1" },
+          { "x": 6, "y": 6, "label": "E2" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "World War I timeline, adding an event",
+    "detectionSignal": {
+      "id": "sig-5",
+      "sessionId": "demo-session",
+      "windowText": "then in 1917 the United States declared war on Germany",
+      "confidence": 0.84,
+      "subject": "history",
+      "visualType": "timeline",
+      "modeHint": "dynamic",
+      "keywords": ["1917", "declared war"],
+      "followsSignalId": "sig-4",
+      "startMs": 900000,
+      "endMs": 904000
+    },
+    "currentVisuals": [
+      { "id": "vis-ww1", "templateId": "history.timeline", "mode": "dynamic", "title": "World War I", "updatedAtMs": 840000 }
+    ],
+    "nowMs": 904200,
+    "informationDecision": {
+      "subject": "history",
+      "templateId": "history.timeline",
+      "mode": "dynamic",
+      "target": { "action": "update", "visualId": "vis-ww1" },
+      "title": "World War I",
+      "confidence": 0.87,
+      "sourceSpan": { "startMs": 900000, "endMs": 904000 },
+      "source": "model"
+    },
+    "filledTemplate": {
+      "templateId": "history.timeline",
+      "payload": {
+        "events": [
+          { "label": "Archduke Franz Ferdinand assassinated", "dateLabel": "June 1914", "sortKey": 1914.5 },
+          { "label": "War begins in Europe", "dateLabel": "July 1914", "sortKey": 1914.6 },
+          { "label": "United States declares war on Germany", "dateLabel": "1917", "sortKey": 1917 }
+        ]
+      }
+    }
+  }
+]
