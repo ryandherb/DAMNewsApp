@@ -6,5 +6,6 @@ export {
   type InformationModel,
   type ModelAgentOptions,
 } from "./modelAgent";
+export { informationContextFromDetection, type DetectionTrigger } from "./fromDetection";
 export { INFORMATION_PROMPT_VERSION } from "./prompt.v1";
 export * from "./types";
