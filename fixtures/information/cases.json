@@ -1,0 +1,17 @@
+[
+  { "name": "quadratic formula", "subjectHint": "math", "text": "the quadratic formula says x equals negative b plus or minus the square root of b squared minus four a c all over two a", "expect": { "templateId": "math.formula", "mode": "static" } },
+  { "name": "derivative rule", "text": "the derivative of x to the power of n equals n times x to the n minus one", "expect": { "templateId": "math.formula", "mode": "static" } },
+  { "name": "parabola plot", "text": "if we graph y equals x squared we get a parabola with its vertex at the origin", "expect": { "templateId": "math.graph", "mode": "static" } },
+  { "name": "parabola parameter sweep", "subjectHint": "math", "text": "now as a increases the parabola gets narrower, so let's plot a few of them", "expect": { "templateId": "math.graph", "mode": "dynamic" } },
+  { "name": "line slope", "text": "draw the line with slope two and a y intercept of three", "expect": { "templateId": "math.graph", "mode": "static" } },
+  { "name": "supply and demand", "subjectHint": "econ", "text": "here we have the supply and demand curves and where they cross is the market equilibrium", "expect": { "templateId": "econ.graph", "mode": "static" } },
+  { "name": "demand shift", "text": "if consumer income rises demand shifts to the right so the equilibrium price goes up", "expect": { "templateId": "econ.graph", "mode": "dynamic" } },
+  { "name": "marginal cost", "text": "the marginal cost curve cuts the average total cost curve at its minimum", "expect": { "templateId": "econ.graph", "mode": "static" } },
+  { "name": "price ceiling", "text": "a price ceiling below equilibrium creates a shortage in the market", "expect": { "templateId": "econ.graph", "mode": "static" } },
+  { "name": "ww1 start", "subjectHint": "history", "text": "in 1914 the archduke was assassinated and a month later austria declared war on serbia", "expect": { "templateId": "history.timeline", "mode": "dynamic" } },
+  { "name": "french revolution", "text": "the revolution began in 1789 with the storming of the bastille", "expect": { "templateId": "history.timeline", "mode": "dynamic" } },
+  { "name": "roman empire", "text": "the western roman empire fell in 476 AD after centuries of decline", "expect": { "templateId": "history.timeline", "mode": "dynamic" } },
+  { "name": "bare pointing", "text": "look at this curve here", "expect": null },
+  { "name": "small talk", "text": "okay everyone settle down we'll get started in a minute", "expect": null },
+  { "name": "logistics", "text": "the homework is due on thursday and the exam is next week", "expect": null }
+]
