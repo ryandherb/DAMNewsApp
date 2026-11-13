@@ -13,3 +13,4 @@ dist
 # Supabase CLI local state (linked project ref, local secrets)
 supabase/.temp
 supabase/.branches
+signals.jsonl

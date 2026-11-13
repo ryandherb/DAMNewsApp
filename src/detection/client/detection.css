@@ -1,0 +1,43 @@
+:root {
+  --det-pre-bg: #fff1b8;
+  --det-kw-bg: #ffc56b;
+  --det-card-border: #d0d0d0;
+  --det-muted: #5c5c5c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --det-pre-bg: #5a4800;
+    --det-kw-bg: #8a4b00;
+    --det-card-border: #3a3d44;
+    --det-muted: #a0a0a0;
+  }
+}
+
+/* Meaning is carried by underline style and weight too, not color alone. */
+mark.det {
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+mark.det-pre {
+  background: var(--det-pre-bg);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+mark.det-kw {
+  background: var(--det-kw-bg);
+  font-weight: 700;
+  text-decoration: underline double;
+  text-underline-offset: 0.15em;
+}
+
+.det-legend mark.det { margin-right: 0.35em; }
+
+.det-signals { margin-top: 1rem; }
+.det-signals h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.det-classifier, .det-meta, .det-empty { color: var(--det-muted); font-weight: normal; }
+.det-signals ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.det-card { border: 1px solid var(--det-card-border); border-radius: 6px; padding: 0.5rem 0.75rem; }
+.det-card h3 { font-size: 1rem; margin: 0; text-transform: capitalize; }
+.det-card p { margin: 0.25rem 0 0; }
+.det-card mark.det { margin-right: 0.35em; }
