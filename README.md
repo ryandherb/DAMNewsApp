@@ -56,3 +56,20 @@ Code is grouped by feature under `src/features/`, each with its own `components/
   - `information/`: the Information Agent. Given the Detection Agent's trigger, it picks subject, template, static/dynamic, and create vs. update. `createModelInformationAgent` asks a model and falls back to the offline `createHeuristicInformationAgent` on timeout. `anthropicModel.ts` is the Claude adapter and is **server-only** (needs `ANTHROPIC_API_KEY`); nothing in the UI imports it yet. Test cases live in `fixtures/information/cases.json`.
 - `src/App.tsx`: the UI
 - `src/tests/`: app-level tests
+
+## Database (Supabase)
+
+The database runs locally through the Supabase CLI, which needs Docker Desktop running.
+
+| Command                        | What it does                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `npx supabase start`           | Starts the local database, Auth, Edge Functions and Studio                     |
+| `npx supabase db reset`        | Rebuilds the local database from `supabase/migrations/` (wipes local data)     |
+| `npm run db:test`              | Runs the database tests in `supabase/tests/`                                   |
+| `npm run db:types`             | Regenerates `src/features/db/database.types.ts`; run after every migration     |
+| `npx supabase functions serve` | Runs the Edge Functions in `supabase/functions/` with live logs                |
+
+- Copy `.env.example` to `.env` and fill it in from the output of `npx supabase start`. Never commit `.env`.
+- Each schema change is a new file in `supabase/migrations/`. Don't edit a migration after it's merged.
+- Only run `npx supabase db push` from `main`, after a PR merges: it changes the shared hosted database.
+- Audio and transcripts are never stored (see CLAUDE.md). The database holds accounts, classes, lecture sessions, generated visuals, lecture notes and usage metadata.
