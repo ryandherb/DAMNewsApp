@@ -62,9 +62,10 @@ Status: `Detection Agent` (`src/detection/`), `Information Agent` and `Templates
 Node server (`server/`) runs the pipeline per session behind one WebSocket (`/ws`,
 protocol in `src/features/protocol/`, client in `src/features/live/`). STT is
 currently the browser's Web Speech API, so the client sends final transcript
-segments, not audio. The `Generation Agent` is only an interface plus a demo
-placeholder (`src/features/pipeline/generation/`), and graph/timeline rendering
-doesn't exist yet. The server isn't connected to the `Database` yet (no auth check
+segments, not audio. The `Generation Agent` (`src/features/pipeline/generation/`)
+fills templates with Gemini when `GEMINI_API_KEY` is set, and falls back to a labelled
+demo placeholder without it. Lecture notes aren't generated yet (that needs a protocol
+field), and graph/timeline rendering doesn't exist yet. The server isn't connected to the `Database` yet (no auth check
 at `session.start`, no persistence). How the stages connect:
 [docs/pipeline-handoff.md](docs/pipeline-handoff.md).
 

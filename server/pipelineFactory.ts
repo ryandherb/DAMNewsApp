@@ -6,7 +6,8 @@ import { parsePreference, selectClassifier } from "../src/detection/classifierFr
 import { createRulesClassifier } from "../src/detection/rulesClassifier";
 import { createAnthropicInformationModel, DEFAULT_INFORMATION_MODEL } from "../src/features/pipeline/information/anthropicModel";
 import { createHeuristicInformationAgent, createModelInformationAgent } from "../src/features/pipeline/information";
-import { createDemoGenerationAgent } from "../src/features/pipeline/generation";
+import { createDemoGenerationAgent, createModelGenerationAgent } from "../src/features/pipeline/generation";
+import { createGeminiGenerationModel, DEFAULT_GENERATION_MODEL } from "../src/features/pipeline/generation/geminiModel";
 import type { ServerConfig } from "./config";
 import type { PipelineDeps } from "./pipelineSession";
 
@@ -28,7 +29,19 @@ export function createPipelineDeps(config: ServerConfig, logger: Logger): Pipeli
     ? createModelInformationAgent({ model: createAnthropicInformationModel(), fallback: heuristic })
     : heuristic;
 
-  const generation = createDemoGenerationAgent();
+  // With a Gemini key, the model fills templates; a timeout or error then means no
+  // visual for that trigger, never demo content. Without a key, the labelled demo.
+  const generationModel = config.GENERATION_MODEL ?? DEFAULT_GENERATION_MODEL;
+  const generation = config.GEMINI_API_KEY
+    ? createModelGenerationAgent({
+        label: `gemini (${generationModel})`,
+        model: createGeminiGenerationModel({
+          apiKey: config.GEMINI_API_KEY,
+          model: generationModel,
+          onUsage: (usage) => logger.info({ stage: "generation.model", ...usage }, "model call"),
+        }),
+      })
+    : createDemoGenerationAgent();
 
   const info = {
     detection,

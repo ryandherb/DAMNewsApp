@@ -14,7 +14,7 @@ Deaf, hard-of-hearing and low-vision students can miss what a lecturer says and 
 | **Detection Agent**: decides *when* a visual belongs on screen | Working: offline rules classifier, or Gemini with `GEMINI_API_KEY` | `src/detection/` ([PROGRESS.md](src/detection/PROGRESS.md)) |
 | **Information Agent**: picks subject, template, static/dynamic, new or update | Working: offline heuristic, or Claude with `ANTHROPIC_API_KEY` | `src/features/pipeline/information/` |
 | **Templates**: math formula, math graph, econ graph, history timeline | Working, and seeded in the database | `src/features/pipeline/templates/`, `supabase/migrations/` |
-| **Generation Agent**: fills the chosen template | Interface plus a **demo placeholder** (fixed example per template, labelled on screen) | `src/features/pipeline/generation/`, contract in [docs/pipeline-handoff.md](docs/pipeline-handoff.md) |
+| **Generation Agent**: fills the chosen template | Working: Gemini with `GEMINI_API_KEY` (model set by `GENERATION_MODEL`); without a key, a **demo placeholder** (fixed example per template, labelled on screen). Lecture notes not yet | `src/features/pipeline/generation/`, contract in [docs/pipeline-handoff.md](docs/pipeline-handoff.md) |
 | **Pipeline server + WebSocket**: transcript in, validated visuals out | Working | `server/`, protocol in `src/features/protocol/`, client in `src/features/live/` |
 | Rendering graph and timeline visuals | Not started (formulas render) | TEC-20 |
 | Database: accounts, classes, sessions, visuals, notes, usage | Schema and tests done | `supabase/` |
@@ -40,7 +40,7 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 | `npm run eval`  | Scores the Detection Agent on labeled transcripts (`-- --classifier=rules\|live`) |
 | `npm run demo:detection` / `demo:detection:web` | Detection demos in the terminal or a web page |
 
-API keys go in environment variables, never in code: `GEMINI_API_KEY` in `src/detection/.env` (copy `src/detection/.env.example`), and `ANTHROPIC_API_KEY` for the Information Agent's model. Without them, both agents use their offline fallback.
+API keys go in environment variables, never in code: `GEMINI_API_KEY` (Detection and Generation) in `src/detection/.env` (copy `src/detection/.env.example`) or the server environment, and `ANTHROPIC_API_KEY` for the Information Agent's model. Without them, every agent uses its offline fallback; for Generation that is the labelled demo placeholder.
 
 ### How the page talks to the server
 
