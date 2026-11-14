@@ -45,7 +45,7 @@ Where things live:
 | `--muted` | `0.92 0.014 170` | `0.27 0.02 165` | Quiet fills |
 | `--muted-foreground` | `0.40 0.03 60` | `0.79 0.02 100` | Secondary text, earlier transcript lines |
 | `--accent` | `0.91 0.022 170` | `0.29 0.025 165` | Hover, pressed toggles, current history item |
-| `--destructive` | `0.52 0.17 32` | same | Stop listening, error edges and icons |
+| `--destructive` | `0.47 0.16 32` | same | Stop listening, error edges and icons |
 | `--border` | `0.85 0.016 170` | white 11% | Card and divider lines |
 | `--input` | `0.6 0.02 170` | `0.55 0.02 120` | Form field edges |
 | `--ring` | `0.5 0.09 160` | `0.8 0.1 95` | Focus ring |
@@ -62,6 +62,9 @@ The spec says its own text pairings must hold 7:1, and a few of its values didn'
 
 - **`--muted-foreground`:** light 0.47 → 0.40 (it was 6.6:1 on cards); dark 0.74 → 0.79 (it was 6.1:1 on the accent fill).
 - **Dark `--formula`:** 0.42 → 0.40 (transcript text on it was 6.9:1).
+- **`--destructive`:** 0.52 → 0.47, so white "Stop listening" text holds 7:1 (it was 6.0:1).
+- **Dark `--wood`:** 0.38 → 0.46, so the frame still outlines the board on the dark desk.
+- **Highlighted words:** always `--foreground`, even inside a dimmed earlier line. Muted text on the mint and amber tints fell to about 5:1 in dark mode.
 - **New tokens:**
   - `--live-foreground`, so the "Listening" word reads at 7:1 (plain `--live` was 5.1:1).
   - `--input`, for form-field edges.
@@ -111,12 +114,16 @@ All four are variable fonts loaded from Google Fonts in `index.html`, so weights
   - Drawings and equations use the `#chalk-rough` displacement filter.
 - **Figure:** caption first.
   - A dashed `Fig. N` chip, then the Caveat title with its kind in yellow chalk, then the description.
-  - Then either a line-art sketch (function graph with axes and labelled points, timeline, or steps) or a KaTeX equation at 1.9rem.
-- **History and Pinned:** index cards.
+  - Then either a line-art sketch (function graph with axes and labelled points, timeline, or steps) or a KaTeX equation that scales with the board (1.9–3.5rem).
+  - The figure is centered vertically on the board. Below `lg` the board grows to fit its figure, so there is one scroll area instead of nested ones.
+  - The empty board shows a hand-drawn stick of chalk rather than a stock icon.
+- **History and Pinned:** index cards, with a heavier blue rule under the heading (`--card-rule`), like a real index card. Red stays reserved for "live".
   - The current item is `aria-current`, accent-filled and semibold, with a chevron.
   - Pinned is empty until something is pinned.
-- **Transcript:** a paper card with a warm shadow and `.paper-lines`, set in Fraunces.
-  - Earlier lines are `--muted-foreground`, the current line `--foreground`, and interim text italic and `aria-hidden`.
+- **Transcript:** a paper card with a warm shadow and `.paper-lines`, set in Newsreader.
+  - Earlier lines are `--muted-foreground`. The newest line is `--foreground` at weight 560, so it stands out at a glance. Interim text is italic and `aria-hidden`.
+  - The transcript stays pinned to the newest line, including through resizes and rotation. If the student scrolls up, a **Jump to newest** button appears.
+  - **Clear** can be undone for 10 seconds, from a bar at the foot of the transcript.
   - Highlights are `.hl-term` (mint, 600) and `.hl-formula` (amber, mono).
 - **Alerts:** full-width under the top bar, with a warning icon and a **Try again** button that restarts listening. Meanwhile the transcript's empty state says listening is off.
 - **Sign-in:** a paper card topped with a strip of chalkboard carrying the tagline in chalk.

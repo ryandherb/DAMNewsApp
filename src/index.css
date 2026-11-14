@@ -31,7 +31,8 @@
   --muted-foreground: oklch(0.4 0.03 60);
   --accent: oklch(0.91 0.022 170);
   --accent-foreground: oklch(0.24 0.02 60);
-  --destructive: oklch(0.52 0.17 32);
+  /* Spec 0.52 put white "Stop listening" text at 6.0:1; 0.47 holds 7:1. */
+  --destructive: oklch(0.47 0.16 32);
   --border: oklch(0.85 0.016 170);
   /* Form field edges: 3.5:1 on cards, so a field's outline is visible (WCAG 1.4.11). */
   --input: oklch(0.6 0.02 170);
@@ -50,6 +51,7 @@
   --wood: oklch(0.48 0.07 55);
   --ledge: oklch(0.4 0.06 55);
   --rule-line: oklch(0.55 0.06 230 / 0.16);
+  --card-rule: oklch(0.55 0.08 230 / 0.45);
   --desk-glow: oklch(1 0 0 / 0.5);
   --paper-shadow: 0 12px 30px -14px oklch(0.3 0.05 60 / 0.35);
 }
@@ -83,9 +85,11 @@
   --slate-2: oklch(0.19 0.02 165);
   --chalk-dim: oklch(0.78 0.015 120);
   --chalk-yellow: oklch(0.88 0.12 95);
-  --wood: oklch(0.38 0.05 55);
+  /* Lifted from the spec's 0.38 so the frame still outlines the board on the dark desk. */
+  --wood: oklch(0.46 0.06 55);
   --ledge: oklch(0.3 0.04 55);
   --rule-line: oklch(1 0 0 / 0.06);
+  --card-rule: oklch(0.72 0.06 230 / 0.4);
   --desk-glow: oklch(1 0 0 / 0.03);
   --paper-shadow: 0 12px 30px -14px oklch(0 0 0 / 0.6);
 }
@@ -117,6 +121,7 @@
   --color-chalk-dim: var(--chalk-dim);
   --color-chalk-yellow: var(--chalk-yellow);
   --color-wood: var(--wood);
+  --color-card-rule: var(--card-rule);
 
   /* Atkinson Hyperlegible: built for low-vision readers, and not a template default. */
   --font-sans: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
@@ -218,8 +223,10 @@
     background-position: 0 0.45em;
   }
 
+  /* Highlighted words always use full ink, even inside a dimmed earlier line,
+     so key terms keep 7:1 on their tint in both themes. */
   .hl {
-    color: inherit;
+    color: var(--foreground);
     border-radius: var(--radius-sm);
     padding-inline: 0.125rem;
   }
@@ -233,8 +240,9 @@
     font-size: 0.92em;
   }
 
+  /* Equations grow with the board (container query units), within limits. */
   .katex-board .katex {
-    font-size: 1.9rem;
+    font-size: clamp(1.9rem, 6cqi, 3.5rem);
   }
 }
 

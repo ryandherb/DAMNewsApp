@@ -127,7 +127,38 @@ export function useSpeechRecognition() {
     setStatus("stopped");
   }, []);
 
-  const clear = useCallback(() => setTranscript(emptyTranscript), []);
+  // Clear keeps the old transcript until undone or replaced, so a mis-tap
+  // an hour into a lecture can be taken back.
+  const cleared = useRef<typeof transcript | null>(null);
+  const [canUndoClear, setCanUndoClear] = useState(false);
+
+  const clear = useCallback(() => {
+    setTranscript((t) => {
+      cleared.current = t;
+      return emptyTranscript;
+    });
+    setCanUndoClear(true);
+  }, []);
+
+  const undoClear = useCallback(() => {
+    const previous = cleared.current;
+    cleared.current = null;
+    setCanUndoClear(false);
+    if (!previous) return;
+    // Keep anything heard since the clear, after the restored lines.
+    setTranscript((t) => {
+      const restored = new Set(previous.segments.map((s) => s.id));
+      return {
+        ...t,
+        segments: [...previous.segments, ...t.segments.filter((s) => !restored.has(s.id))],
+      };
+    });
+  }, []);
+
+  const dismissUndoClear = useCallback(() => {
+    cleared.current = null;
+    setCanUndoClear(false);
+  }, []);
 
   useEffect(
     () => () => {
@@ -156,5 +187,8 @@ export function useSpeechRecognition() {
     start,
     stop,
     clear,
+    canUndoClear,
+    undoClear,
+    dismissUndoClear,
   };
 }

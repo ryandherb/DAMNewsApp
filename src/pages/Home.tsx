@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   ALargeSmall,
+  ChevronsDown,
   Eraser,
   Highlighter,
   Mic,
@@ -28,6 +29,7 @@ const MIN_TEXT_SIZE = 100;
 const MAX_TEXT_SIZE = 400;
 const TEXT_SIZE_STEP = 25;
 const BOTTOM_THRESHOLD_PX = 40;
+const UNDO_CLEAR_MS = 10_000;
 
 function loadTextSize() {
   try {
@@ -69,8 +71,19 @@ function TopBar({ children }: { children: ReactNode }) {
 }
 
 export function Home() {
-  const { supported, status, error, segments, interim, start, stop, clear } =
-    useSpeechRecognition();
+  const {
+    supported,
+    status,
+    error,
+    segments,
+    interim,
+    start,
+    stop,
+    clear,
+    canUndoClear,
+    undoClear,
+    dismissUndoClear,
+  } = useSpeechRecognition();
   const [visuals, dispatchVisuals] = useReducer(visualsReducer, emptyVisuals);
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
@@ -79,7 +92,9 @@ export function Home() {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsButtonRef = useRef<HTMLButtonElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
+  // Ref for the scroll handler's hot path; state so the "Jump to newest" button renders.
   const followLatest = useRef(true);
+  const [following, setFollowing] = useState(true);
 
   useEffect(() => {
     try {
@@ -102,10 +117,37 @@ export function Home() {
     if (el && followLatest.current) el.scrollTop = el.scrollHeight;
   }, [segments, interim, textSize]);
 
+  // A resize or rotation reflows the text; stay pinned to the newest line through it.
+  useEffect(() => {
+    const el = transcriptRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [supported]);
+
+  useEffect(() => {
+    if (!canUndoClear) return;
+    const timer = setTimeout(dismissUndoClear, UNDO_CLEAR_MS);
+    return () => clearTimeout(timer);
+  }, [canUndoClear, dismissUndoClear]);
+
   function handleScroll() {
     const el = transcriptRef.current;
     if (!el) return;
-    followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_THRESHOLD_PX;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_THRESHOLD_PX;
+    followLatest.current = atBottom;
+    setFollowing(atBottom);
+  }
+
+  function jumpToNewest() {
+    const el = transcriptRef.current;
+    if (!el) return;
+    followLatest.current = true;
+    setFollowing(true);
+    el.scrollTop = el.scrollHeight;
   }
 
   if (!supported) {
@@ -262,10 +304,10 @@ export function Home() {
         </div>
       )}
 
-      <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_45svh] gap-4 p-4 lg:grid-cols-[1.5fr_minmax(22rem,1fr)] lg:grid-rows-1">
+      <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_45svh] gap-4 p-4 lg:grid-cols-[1.5fr_minmax(22rem,1fr)] lg:grid-rows-1 xl:grid-cols-[1.8fr_minmax(22rem,1fr)]">
         <VisualStage state={visuals} dispatch={dispatchVisuals} />
 
-        <Card className="min-h-0 overflow-hidden shadow-paper">
+        <Card className="relative min-h-0 overflow-hidden shadow-paper">
           <CardHeader>
             <CardTitle>Transcript</CardTitle>
             {highlights && (
@@ -292,7 +334,7 @@ export function Home() {
                     ? "Waiting for speech…"
                     : error
                       ? "Listening is off. Fix the problem above, then choose Try again."
-                      : "Press Start listening, then speak."}
+                      : "Press Start listening when the lecture begins."}
                 </p>
               </div>
             )}
@@ -303,7 +345,10 @@ export function Home() {
                   key={segment.id}
                   className={cn(
                     "m-0 max-w-[60ch]",
-                    i === lastIndex && !interim ? "text-foreground" : "text-muted-foreground",
+                    // The newest line is full ink and heavier, so it stands out at a glance.
+                    i === lastIndex && !interim
+                      ? "font-[560] text-foreground"
+                      : "text-muted-foreground",
                   )}
                 >
                   <TranscriptText text={segment.text} enabled={highlights} />
@@ -316,6 +361,29 @@ export function Home() {
               </p>
             )}
           </div>
+          {!following && !empty && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-card shadow-paper"
+              onClick={jumpToNewest}
+            >
+              <ChevronsDown aria-hidden="true" />
+              Jump to newest
+            </Button>
+          )}
+          {/* Always mounted, so screen readers hear the change when it fills in. */}
+          <p className="sr-only" aria-live="polite">
+            {canUndoClear ? "Transcript cleared. Undo is available for 10 seconds." : ""}
+          </p>
+          {canUndoClear && (
+            <div className="flex items-center justify-between gap-3 border-t bg-card px-5 py-2.5 text-sm">
+              <p className="m-0">Transcript cleared.</p>
+              <Button variant="outline" size="sm" onClick={undoClear}>
+                Undo
+              </Button>
+            </div>
+          )}
         </Card>
       </main>
     </div>

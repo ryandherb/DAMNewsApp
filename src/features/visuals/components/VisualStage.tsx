@@ -6,7 +6,6 @@ import {
   Download,
   Pin,
   PinOff,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,6 +49,38 @@ function Label({ children }: { children: ReactNode }) {
   return <span className="max-sm:sr-only">{children}</span>;
 }
 
+/** A stick of chalk, drawn for the empty board (no stock icon fits). */
+function ChalkStick() {
+  return (
+    <svg
+      viewBox="0 0 48 24"
+      className="h-6 w-12 text-chalk-yellow"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 16 L34 6 L40 11 L12 21 Z" fill="currentColor" fillOpacity="0.25" />
+      <path d="M34 6 L40 11" />
+      <path d="M3 22 q6 -1 9 -1" strokeWidth="1.5" opacity="0.7" />
+    </svg>
+  );
+}
+
+/** An index card: a heavier blue rule under the heading, like the real thing (red stays reserved for "live"). */
+function IndexCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader className="border-b-2 border-b-card-rule py-2.5">
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      {children}
+    </Card>
+  );
+}
+
 function Chalkboard({ children }: { children: ReactNode }) {
   return (
     <div className="chalkboard relative flex min-h-[20rem] min-w-0 flex-col">
@@ -91,7 +122,7 @@ export function VisualStage({ state, dispatch }: Props) {
       <section aria-label="Visuals" className="grid min-h-0">
         <Chalkboard>
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <Sparkles className="size-7 text-chalk-yellow" aria-hidden="true" />
+            <ChalkStick />
             <h2 className="font-hand text-[2.25rem] leading-none font-bold">No visuals yet</h2>
             <p className="max-w-sm text-sm leading-relaxed text-chalk-dim">
               Visuals mentioned in the lecture will appear here as they are recognized: graphs,
@@ -120,7 +151,7 @@ export function VisualStage({ state, dispatch }: Props) {
     <section
       ref={sectionRef}
       aria-label="Visuals"
-      className="grid min-h-0 grid-rows-[minmax(20rem,1fr)_auto] gap-4 overflow-y-auto pb-3 xl:grid-cols-[1fr_16rem] xl:grid-rows-1 xl:overflow-visible xl:pb-0"
+      className="flex min-h-0 flex-col gap-4 overflow-y-auto pb-3 *:shrink-0 lg:grid lg:grid-rows-[minmax(20rem,1fr)_auto] xl:grid-cols-[1fr_16rem] xl:grid-rows-1 xl:overflow-visible xl:pb-0"
     >
       <Chalkboard>
         <div
@@ -183,22 +214,21 @@ export function VisualStage({ state, dispatch }: Props) {
               onClick={() => saveVisual(current, number)}
             >
               <Download aria-hidden="true" />
-              <Label>Save</Label>
+              <Label>Save text</Label>
             </Button>
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-b-[0.3rem]">
+        {/* Below lg the board grows to fit its figure (the section scrolls instead);
+            from lg it fills its cell and centers the figure vertically. */}
+        <div className="@container flex flex-col rounded-b-[0.3rem] pb-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {/* key replays the arrival motion when the shown visual changes */}
           <VisualFigure key={current.id} visual={current} number={number} />
         </div>
       </Chalkboard>
 
       <div className="flex min-w-0 flex-col gap-4 sm:grid sm:grid-cols-2 xl:flex xl:min-h-0 xl:overflow-y-auto">
-        <Card>
-          <CardHeader className="py-2.5">
-            <CardTitle>History</CardTitle>
-          </CardHeader>
+        <IndexCard title="History">
           <nav aria-label="Visual history">
             <ol className="m-0 flex list-none flex-col gap-0.5 p-1.5">
               {history.map((visual, i) => {
@@ -230,12 +260,9 @@ export function VisualStage({ state, dispatch }: Props) {
               })}
             </ol>
           </nav>
-        </Card>
+        </IndexCard>
 
-        <Card>
-          <CardHeader className="py-2.5">
-            <CardTitle>Pinned</CardTitle>
-          </CardHeader>
+        <IndexCard title="Pinned">
           <nav aria-label="Pinned visuals">
             {pinned.length === 0 ? (
               <p className="m-0 px-4 py-3 text-sm text-muted-foreground">
@@ -260,7 +287,7 @@ export function VisualStage({ state, dispatch }: Props) {
               </ul>
             )}
           </nav>
-        </Card>
+        </IndexCard>
       </div>
     </section>
   );

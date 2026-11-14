@@ -107,7 +107,7 @@ function StepsSketch({ sketch }: { sketch: Extract<Sketch, { type: "steps" }> })
         return (
           <g key={s}>
             <rect x={x} y="44" width={box} height="32" rx="3" fill="none" />
-            <text x={x + box / 2} y="64" fontSize="9.5" fill="currentColor" {...label}>
+            <text x={x + box / 2} y="64" fontSize="10" fill="currentColor" {...label}>
               {s}
             </text>
             {i < n - 1 && (
@@ -123,6 +123,14 @@ function StepsSketch({ sketch }: { sketch: Extract<Sketch, { type: "steps" }> })
     </>
   );
 }
+
+// Crop each kind to the band it draws in, so a one-row diagram doesn't
+// reserve a full graph's height on the board.
+const VIEW_BOX: Record<Sketch["type"], string> = {
+  function: `0 0 ${W} ${H}`,
+  timeline: `0 26 ${W} 66`,
+  steps: `0 38 ${W} 44`,
+};
 
 function SketchBody({ sketch }: { sketch: Sketch }) {
   switch (sketch.type) {
@@ -145,11 +153,11 @@ interface VisualFigureProps {
 
 export function VisualFigure({ visual, number }: VisualFigureProps) {
   return (
-    <figure className="rise m-0 flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+    <figure className="rise m-0 my-auto flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
       {/* Caption first: the title and text description lead, the drawing supports them. */}
       <figcaption className="flex flex-col items-start gap-2.5">
         {/* The figure number sits on the title's line, like a caption, not as a label above it. */}
-        <strong className="font-hand text-[clamp(1.9rem,7vw,2.4rem)] leading-none font-bold tracking-[0.01em] text-chalk">
+        <strong className="font-hand text-[clamp(1.9rem,7vw,2.4rem)] leading-none font-bold text-balance tracking-[0.01em] text-chalk">
           <span className="mr-2.5 inline-block translate-y-[-0.3em] rounded-md border border-dashed border-white/35 px-1.5 py-0.5 align-middle font-mono text-xs font-medium tracking-normal text-chalk-dim">
             Fig. {number}
           </span>
@@ -167,8 +175,8 @@ export function VisualFigure({ visual, number }: VisualFigureProps) {
         />
       ) : visual.sketch ? (
         <svg
-          className="chalk-stroke mx-auto block w-full max-w-lg"
-          viewBox={`0 0 ${W} ${H}`}
+          className="chalk-stroke mx-auto block max-h-[min(24rem,25svh)] lg:max-h-[min(26rem,40svh)] w-full max-w-2xl"
+          viewBox={VIEW_BOX[visual.sketch.type]}
           aria-hidden="true"
           stroke="currentColor"
           strokeWidth="2.5"

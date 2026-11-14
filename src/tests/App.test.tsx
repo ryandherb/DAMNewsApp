@@ -102,6 +102,30 @@ describe("transcribing", () => {
   });
 });
 
+describe("undoing a clear", () => {
+  it("restores the cleared lines, keeping anything heard since", () => {
+    renderApp();
+    fireEvent.click(startButton());
+    latest().emit([{ text: "first point", isFinal: true }]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByText("first point")).toBeNull();
+
+    latest().emit([{ text: "first point", isFinal: true }, { text: "second point", isFinal: true }], 1);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("log").textContent).toBe("first pointsecond point");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("stops offering undo after ten seconds", () => {
+    renderApp();
+    fireEvent.click(startButton());
+    latest().emit([{ text: "gone", isFinal: true }]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+});
+
 describe("highlighting", () => {
   const marks = () => Array.from(screen.getByRole("log").querySelectorAll("mark"));
 
