@@ -5,6 +5,8 @@ import { VisualStage } from "../features/visuals/components/VisualStage";
 import { emptyVisuals, visualsReducer } from "../features/visuals/visualsState";
 import { Icon } from "../components/Icon";
 import { useTheme } from "../features/theme/useTheme";
+import { useLiveSession } from "../features/live/useLiveSession";
+import type { Connection } from "../features/live/liveConnection";
 
 const HIGHLIGHTS_KEY = "transcript-highlights";
 const TEXT_SIZE_KEY = "transcript-text-size";
@@ -25,6 +27,12 @@ function loadTextSize() {
   }
 }
 
+const CONNECTION_LABELS: Record<Connection, string> = {
+  live: "Visuals connected",
+  connecting: "Connecting visuals…",
+  offline: "Visuals offline",
+};
+
 function loadHighlights() {
   try {
     return localStorage.getItem(HIGHLIGHTS_KEY) !== "off";
@@ -34,9 +42,11 @@ function loadHighlights() {
 }
 
 export function Home() {
-  const { supported, status, error, segments, interim, start, stop, clear } =
-    useSpeechRecognition();
   const [visuals, dispatchVisuals] = useReducer(visualsReducer, emptyVisuals);
+  // Transcript goes to the pipeline server; validated visuals come back into the stage.
+  const live = useLiveSession(dispatchVisuals);
+  const { supported, status, error, segments, interim, start, stop, clear } =
+    useSpeechRecognition({ sink: live.sink });
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
   const { theme, toggle: toggleTheme } = useTheme();
@@ -107,6 +117,20 @@ export function Home() {
             />
             {listening ? "Listening" : "Stopped"}
           </p>
+          <p
+            className="status"
+            title={
+              live.pipeline
+                ? `Detection: ${live.pipeline.detection}. Information: ${live.pipeline.information}. Generation: ${live.pipeline.generation}.`
+                : undefined
+            }
+          >
+            <span
+              className={live.connection === "live" ? "dot dot-on" : "dot"}
+              aria-hidden="true"
+            />
+            {live.problem ?? CONNECTION_LABELS[live.connection]}
+          </p>
         </div>
 
         <div className="toolbar">
@@ -160,7 +184,15 @@ export function Home() {
               <Icon name="theme" />
               Dark mode
             </button>
-            <button type="button" onClick={clear} disabled={empty}>
+            <button
+              type="button"
+              onClick={() => {
+                clear();
+                // A cleared transcript starts a fresh detection session.
+                live.restart();
+              }}
+              disabled={empty}
+            >
               <Icon name="clear" />
               Clear
             </button>
