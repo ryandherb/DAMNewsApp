@@ -42,9 +42,9 @@ class FakeRecognition {
   }
 }
 
-const renderApp = () =>
+const renderApp = (path = "/class/general") =>
   render(
-    <MemoryRouter initialEntries={["/home"]}>
+    <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   );
@@ -99,6 +99,30 @@ describe("transcribing", () => {
     latest().emit([{ text: "hello", isFinal: true }]);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.queryByText("hello")).toBeNull();
+  });
+});
+
+describe("undoing a clear", () => {
+  it("restores the cleared lines, keeping anything heard since", () => {
+    renderApp();
+    fireEvent.click(startButton());
+    latest().emit([{ text: "first point", isFinal: true }]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByText("first point")).toBeNull();
+
+    latest().emit([{ text: "first point", isFinal: true }, { text: "second point", isFinal: true }], 1);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("log").textContent).toBe("first pointsecond point");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("stops offering undo after ten seconds", () => {
+    renderApp();
+    fireEvent.click(startButton());
+    latest().emit([{ text: "gone", isFinal: true }]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 });
 
@@ -255,6 +279,18 @@ describe("errors", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("offers Try again, which restarts listening", () => {
+    renderApp();
+    fireEvent.click(startButton());
+    latest().fail("not-allowed");
+    latest().end();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Listening");
+    expect(FakeRecognition.instances).toHaveLength(2);
+  });
+
   it("reports a failure to start", () => {
     FakeRecognition.failOnStart = true;
     renderApp();
@@ -280,21 +316,87 @@ describe("errors", () => {
   });
 });
 
+const openDisplay = () => fireEvent.click(screen.getByRole("button", { name: "Display" }));
+
 describe("text size", () => {
   it("persists changes across visits", () => {
     const { unmount } = renderApp();
+    openDisplay();
     fireEvent.click(screen.getByRole("button", { name: "Larger text" }));
     expect(screen.getByText("225%")).toBeTruthy();
     unmount();
 
     renderApp();
-    expect(screen.getByText("225%")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Transcript" }).style.fontSize).toBe("225%");
+    openDisplay();
+    expect(screen.getByText("225%")).toBeTruthy();
   });
 
   it("ignores an invalid saved value", () => {
     localStorage.setItem("transcript-text-size", "9000");
     renderApp();
-    expect(screen.getByText("200%")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Transcript" }).style.fontSize).toBe("200%");
+  });
+});
+
+describe("display settings", () => {
+  it("lets the student pick the transcript and chalkboard fonts, and remembers them", () => {
+    const { unmount } = renderApp();
+    openDisplay();
+    const [transcriptFont, boardFont] = screen.getAllByRole("combobox", { name: "Font" });
+    fireEvent.change(transcriptFont!, { target: { value: "lexend" } });
+    fireEvent.change(boardFont!, { target: { value: "atkinson" } });
+    expect(document.documentElement.style.getPropertyValue("--font-transcript")).toContain("Lexend");
+    expect(document.documentElement.style.getPropertyValue("--font-board")).toContain("Atkinson");
+    unmount();
+
+    renderApp();
+    openDisplay();
+    expect((screen.getAllByRole("combobox", { name: "Font" })[0] as HTMLSelectElement).value).toBe("lexend");
+  });
+
+  it("resizes the chalkboard from the keyboard", () => {
+    renderApp();
+    const handle = screen.getByRole("separator", { name: "Resize chalkboard" });
+    expect(handle.getAttribute("aria-valuenow")).toBe("60");
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle.getAttribute("aria-valuenow")).toBe("65");
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(handle.getAttribute("aria-valuenow")).toBe("75");
+    expect(document.documentElement.style.getPropertyValue("--board-share")).toBe("75%");
+  });
+});
+
+describe("dashboard", () => {
+  it("lists classes, adds one, and opens each class with its own figures", () => {
+    renderApp("/dashboard");
+    expect(screen.getByRole("heading", { name: "Your classes" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add class" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Class name" }), { target: { value: "ECON 101" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add class" }));
+
+    // Open General and put figures on its board.
+    fireEvent.click(screen.getByRole("link", { name: /General/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "General" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Load sample visuals" }));
+    expect(screen.getByRole("figure")).toBeTruthy();
+
+    // Back on the dashboard, General shows its figures; ECON 101 has none.
+    fireEvent.click(screen.getByRole("link", { name: "Classes" }));
+    expect(screen.getByRole("link", { name: /General/ }).textContent).toMatch(/5 figures/);
+    fireEvent.click(screen.getByRole("link", { name: /ECON 101/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "ECON 101" })).toBeTruthy();
+    expect(screen.queryByRole("figure")).toBeNull();
+  });
+
+  it("sends an unknown class back to the dashboard", () => {
+    renderApp("/class/nope");
+    expect(screen.getByRole("heading", { name: "Your classes" })).toBeTruthy();
+  });
+
+  it("sends the old single-page address to the dashboard", () => {
+    renderApp("/home");
+    expect(screen.getByRole("heading", { name: "Your classes" })).toBeTruthy();
   });
 });

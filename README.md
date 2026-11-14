@@ -25,7 +25,7 @@ In a 300-seat lecture hall, a deaf or hard-of-hearing student gets the words thr
 
 Lecture Transcription listens to the lecture and does two things live:
 
-1. **Shows a running transcript** in large, high-contrast text that the student controls (100–400% size, light or dark, key phrases marked).
+1. **Shows a running transcript** in large, high-contrast text that the student controls (their choice of font and size, key phrases marked).
 2. **Turns spoken visual content back into the visual.** When the lecturer says *"x equals negative b plus or minus the square root of b squared minus 4ac, all over 2a"*, the student sees the rendered quadratic formula. When they say *"now shift the demand curve to the right"*, the graph that's already on screen updates instead of a duplicate appearing.
 
 The goal is that the student leaves with the lecture's visuals and notes saved to their account. **Audio and transcripts are never stored.**
@@ -121,8 +121,8 @@ This is an early-stage project, built for the Convergent TX DAM program, fall 20
 
 | Piece | Status |
 |---|---|
-| Live transcript, highlighting, text size, dark mode | ✅ Working (Chrome or Edge) |
-| Design system: graph-paper stage and notebook transcript | ✅ Working ([DESIGN.md](DESIGN.md)) |
+| Live transcript, highlighting, fonts and sizes | ✅ Working (Chrome or Edge) |
+| Design: "Lecture Hall" (class dashboard, chalkboard stage, lined-paper transcript) | ✅ Working ([DESIGN.md](DESIGN.md)) |
 | Detection Agent | ✅ Working, with Gemini or offline rules |
 | Information Agent | ✅ Working, with Claude or an offline heuristic |
 | Templates (formula, math graph, econ graph, timeline) | ✅ Working and seeded in the database |
@@ -145,13 +145,14 @@ This is an early-stage project, built for the Convergent TX DAM program, fall 20
 
 Targets WCAG 2.1 AA overall and **AAA (7:1) for all text**. See [DESIGN.md](DESIGN.md).
 
-- Text size from 100% to 400%, remembered between visits
-- Light by default; a Dark mode toggle switches to dark, remembered between visits
+- The student picks the font and size for the transcript (100–400%), the chalkboard (75–250%) and the buttons (100–150%), remembered between visits; sans-serif by default
+- The chalkboard can be resized against the transcript, by dragging or from the keyboard
+- Light theme only
 - Fully keyboard-operable, with visible focus
 - Screen readers announce finished text only, not words still being revised
 - No color-only meaning: state is shown by shape, text or position too (for example, live is a solid dot and stopped is a hollow ring)
 - Auto-scroll follows the newest text and pauses when you scroll up
-- **Key-phrase highlighting:** terms are bold and underlined, and formulas are monospace and boxed. Turn it off with "Highlight key phrases".
+- **Key-phrase highlighting:** terms are bold on a mint tint, and formulas are monospace on amber. The "Highlight key phrases" button turns yellow when on, which reads for every common colour-vision deficiency.
 
 ## Known limitations
 
@@ -178,12 +179,15 @@ Before opening a PR, run `npm run typecheck && npm test`. Engineering convention
 
 ```
 src/
-  pages/              sign-in and lecture screens (App.tsx holds the routes)
+  pages/              sign-in, class dashboard, and lecture screens (App.tsx holds the routes)
+  components/ui/      shadcn-style primitives (Button, Card, Popover, Separator)
   features/
     speech/           Web Speech API hook, auto-restarts when Chrome ends a session
     transcript/       merges recognition results into timestamped segments
     highlights/       local key-phrase tagger and the component that marks spans
-    visuals/          visual stage and its state
+    visuals/          visual stage, its state, and per-class saving
+    display/          fonts and sizes per region, resizable chalkboard
+    classes/          classes (local store shaped like the classes table)
     live/             WebSocket client: reconnect, seq replay
     protocol/         client/server message schemas
     pipeline/         server-side pipeline, pure TypeScript
@@ -222,7 +226,7 @@ One Render Web Service hosts both the page and the socket ([render.yaml](render.
 | Doc | What's in it |
 |---|---|
 | [PRODUCT.md](PRODUCT.md) | Users, purpose, positioning and product principles |
-| [DESIGN.md](DESIGN.md) | The "Engineering Pad" design system and contrast rules |
+| [DESIGN.md](DESIGN.md) | The "Lecture Hall" design system and contrast rules |
 | [docs/pipeline-handoff.md](docs/pipeline-handoff.md) | Each pipeline stage's input and output, with worked examples |
 | [src/detection/PROGRESS.md](src/detection/PROGRESS.md) | Detection Agent status, eval results and next steps |
 | [CLAUDE.md](CLAUDE.md) | Engineering guide: architecture, contracts, validation, testing |

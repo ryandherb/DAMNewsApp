@@ -1,4 +1,6 @@
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
 import { detectionDevPlugin } from "./src/detection/devPlugin";
 
@@ -8,7 +10,10 @@ import { detectionDevPlugin } from "./src/detection/devPlugin";
 const PIPELINE_SERVER = `ws://localhost:${process.env["PORT"] ?? 8787}`;
 
 export default defineConfig({
-  plugins: [react(), detectionDevPlugin()],
+  plugins: [react(), tailwindcss(), detectionDevPlugin()],
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
   test: {
     environment: "jsdom",
   },

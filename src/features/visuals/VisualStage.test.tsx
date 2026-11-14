@@ -14,7 +14,7 @@ afterEach(cleanup);
 describe("VisualStage", () => {
   it("shows an empty state until visuals arrive", () => {
     render(<Harness />);
-    expect(screen.getByText(/will appear here/i)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No visuals yet" })).toBeTruthy();
   });
 
   it("renders the newest visual in a figure with a text description", () => {
@@ -26,17 +26,33 @@ describe("VisualStage", () => {
     expect(screen.getByRole("status").textContent).toMatch(/5 of 5 \(live\)/);
   });
 
-  it("steps back, pins, and jumps to the latest visual", () => {
+  it("steps back, favorites, and jumps to the latest visual", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Load sample visuals" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(screen.getByRole("figure").textContent).toMatch(/Mitosis stages/);
 
-    const pin = screen.getByRole("button", { name: "Pin" });
-    fireEvent.click(pin);
-    expect(screen.getByRole("button", { name: "Unpin" }).getAttribute("aria-pressed")).toBe("true");
+    const favorite = screen.getByRole("button", { name: "Favorite" });
+    expect(favorite.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(favorite);
+    expect(favorite.getAttribute("aria-pressed")).toBe("true");
+    const favorites = screen.getByRole("navigation", { name: "Favorite figures" });
+    expect(favorites.textContent).toMatch(/Mitosis stages/);
 
     fireEvent.click(screen.getByRole("button", { name: "Jump to latest" }));
     expect(screen.getByRole("figure").textContent).toMatch(/Opportunity cost/);
+  });
+
+  it("draws a figure only from its own data, never a placeholder", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample visuals" }));
+    // The term card has no sketch data, so it shows its caption alone.
+    expect(screen.getByRole("figure").querySelector("svg")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    const labels = Array.from(screen.getByRole("figure").querySelectorAll("svg text")).map(
+      (t) => t.textContent,
+    );
+    expect(labels).toEqual(["Prophase", "Metaphase", "Anaphase", "Telophase"]);
   });
 });

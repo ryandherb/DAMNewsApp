@@ -17,15 +17,15 @@ const IGNORED_ERRORS = new Set(["no-speech", "aborted"]);
 
 const ERROR_MESSAGES: Record<string, string> = {
   "not-allowed":
-    "Microphone access was denied. Allow the microphone in your browser settings, then press Start again.",
+    "Microphone access was denied. Allow the microphone in your browser settings, then choose Try again.",
   "service-not-allowed":
-    "Speech recognition is blocked in this browser. Check your browser settings, then press Start again.",
+    "Speech recognition is blocked in this browser. Check your browser settings, then choose Try again.",
   "audio-capture":
-    "No microphone was found. Connect a microphone, then press Start again.",
+    "No microphone was found. Connect a microphone, then choose Try again.",
   network:
-    "Speech recognition needs an internet connection. Check your connection, then press Start again.",
+    "Speech recognition needs an internet connection. Check your connection, then choose Try again.",
 };
-const GENERIC_ERROR = "Speech recognition stopped unexpectedly. Press Start to try again.";
+const GENERIC_ERROR = "Speech recognition stopped unexpectedly. Choose Try again to restart it.";
 
 function getRecognitionConstructor() {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -157,10 +157,43 @@ export function useSpeechRecognition({ sink }: SpeechRecognitionOptions = {}) {
     setStatus("stopped");
   }, []);
 
-  // Clearing only affects the local view; segments already sent stay sent.
+  // Clear keeps the old transcript until undone or replaced, so a mis-tap an
+  // hour into a lecture can be taken back. Clearing only affects the local
+  // view; segments already sent stay sent.
+  const latest = useRef(transcript);
+  useEffect(() => {
+    latest.current = transcript;
+  }, [transcript]);
+  const cleared = useRef<typeof transcript | null>(null);
+  const [canUndoClear, setCanUndoClear] = useState(false);
+
   const clear = useCallback(() => {
+    cleared.current = latest.current;
     sentSegments.current.clear();
     setTranscript(emptyTranscript);
+    setCanUndoClear(true);
+  }, []);
+
+  const undoClear = useCallback(() => {
+    const previous = cleared.current;
+    cleared.current = null;
+    setCanUndoClear(false);
+    if (!previous) return;
+    // Restored lines were already sent before the clear; don't send them again.
+    for (const segment of previous.segments) sentSegments.current.set(segment.id, segment.text);
+    // Keep anything heard since the clear, after the restored lines.
+    setTranscript((t) => {
+      const restored = new Set(previous.segments.map((s) => s.id));
+      return {
+        ...t,
+        segments: [...previous.segments, ...t.segments.filter((s) => !restored.has(s.id))],
+      };
+    });
+  }, []);
+
+  const dismissUndoClear = useCallback(() => {
+    cleared.current = null;
+    setCanUndoClear(false);
   }, []);
 
   useEffect(
@@ -190,5 +223,8 @@ export function useSpeechRecognition({ sink }: SpeechRecognitionOptions = {}) {
     start,
     stop,
     clear,
+    canUndoClear,
+    undoClear,
+    dismissUndoClear,
   };
 }

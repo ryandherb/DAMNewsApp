@@ -55,7 +55,7 @@ afterEach(() => {
 describe("live visuals", () => {
   it("sends final transcript and shows the visual the server returns", () => {
     render(
-      <MemoryRouter initialEntries={["/home"]}>
+      <MemoryRouter initialEntries={["/class/general"]}>
         <App />
       </MemoryRouter>,
     );

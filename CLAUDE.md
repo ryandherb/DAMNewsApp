@@ -98,7 +98,9 @@ interface VisualExtractor {
 
 ```
 src/
-  main.tsx, App.tsx, App.css     # entry point and top-level UI
+  main.tsx, App.tsx, index.css   # entry point, routes, Tailwind tokens (see DESIGN.md)
+  components/ui/                 # shadcn-style primitives (Button, Card, Separator)
+  lib/utils.ts                   # cn() class helper
   features/
     <feature>/
       <feature-level modules>    # hooks, state/reducers, types.ts
@@ -114,7 +116,8 @@ Current features:
 - `features/speech/`: `useSpeechRecognition.ts`, the Web Speech API hook (auto-restart when Chrome ends a session).
 - `features/transcript/`: `transcript.ts`, pure logic that merges recognition results into timestamped segments.
 - `features/highlights/`: key-phrase tagging. `utils/` holds the taggers (`tagPhrases`, `formulaTagger`, `termTagger`, `mergeSpans`); `components/HighlightedText.tsx` marks spans; `types.ts` holds shared span types.
-- `features/theme/`: `useTheme.ts`, the opt-in dark mode (light by default, ignores the device setting), applied to `<html data-theme>` before first render.
+- `features/display/`: the student's fonts and sizes per region (transcript, chalkboard, interface), the resizable chalkboard split, and the Display panel.
+- `features/classes/`: classes the student files lectures under (local store shaped like the `classes` table) and the add-class form. Pages: `pages/Dashboard.tsx` (class cards, after sign-in) and `pages/Home.tsx` (one class's lecture, at `/class/:classId`).
 - `features/visuals/`: prototype visual stage. `visualsState.ts` (reducer + selectors), `sampleVisuals.ts`, and `components/` (`VisualStage`, `VisualFigure`).
 - `features/pipeline/`: server-side pipeline, pure TS. `templates/` (catalog, zod payload schemas, `validateTemplatePayload`) and `information/` (Information Agent: heuristic, model, and `informationContextFromDetection`). `anthropicModel.ts` is server-only.
 - `features/protocol/`: the WebSocket message schemas (zod) shared by client and server.
