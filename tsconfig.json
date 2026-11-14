@@ -13,5 +13,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "fixtures", "vite.config.ts"]
+  "include": ["src", "server", "fixtures", "vite.config.ts"]
 }
