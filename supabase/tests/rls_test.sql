@@ -41,9 +41,9 @@ insert into public.detection_events (id, session_id, user_id, start_ms, end_ms) 
 insert into public.templates (id, key, version, subject, kind, json_schema) values
   ('c0000000-0000-0000-0000-000000000000', 'test.graph', 1, 'math', 'graph', '{"type":"object"}');
 
-insert into public.visuals (id, session_id, user_id, detection_event_id, template_id, mode, payload, confidence, source_start_ms, source_end_ms) values
-  ('a4000000-0000-0000-0000-000000000000', 'a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'static', '{}', 0.9, 0, 1000),
-  ('b4000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000002', 'b3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'static', '{}', 0.9, 0, 1000);
+insert into public.visuals (id, session_id, user_id, detection_event_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values
+  ('a4000000-0000-0000-0000-000000000000', 'a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'static', 'A graph', '{}', 0.9, 0, 1000),
+  ('b4000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000002', 'b3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'static', 'B graph', '{}', 0.9, 0, 1000);
 
 insert into public.lecture_notes (session_id, user_id, content) values
   ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'A notes'),
@@ -90,8 +90,8 @@ select throws_ok($$update public.lecture_sessions set status = 'complete' where 
 select is_empty($$update public.lecture_sessions set title = 'x' where id = 'b2000000-0000-0000-0000-000000000000' returning id$$, 'lecture_sessions: A cannot rename B''s session');
 
 select throws_ok($$insert into public.detection_events (session_id, user_id, start_ms, end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 0, 1)$$, '42501', null, 'detection_events: backend only');
-select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', '{}', 0.5, 0, 1)$$, '42501', null, 'visuals: backend only (insert)');
-select is_empty($$update public.visuals set payload = '{"x":1}' where id = 'a4000000-0000-0000-0000-000000000000' returning id$$, 'visuals: backend only (update)');
+select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', 'x', '{}', 0.5, 0, 1)$$, '42501', null, 'visuals: backend only (insert)');
+select is_empty($$update public.visuals set payload = '{"x":1}', title = 'Hacked' where id = 'a4000000-0000-0000-0000-000000000000' returning id$$, 'visuals: backend only (update)');
 select is_empty($$delete from public.visuals where id = 'a4000000-0000-0000-0000-000000000000' returning id$$, 'visuals: backend only (delete)');
 select throws_ok($$insert into public.lecture_notes (session_id, user_id, content) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'x')$$, '42501', null, 'lecture_notes: backend only (insert)');
 select is_empty($$update public.lecture_notes set content = 'x' where session_id = 'a2000000-0000-0000-0000-000000000000' returning session_id$$, 'lecture_notes: backend only (update)');
