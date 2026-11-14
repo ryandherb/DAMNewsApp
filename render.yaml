@@ -1,0 +1,28 @@
+# Render Blueprint: one Node web service serves the built client and the /ws socket.
+# In the Render dashboard: New → Blueprint → pick this repo. Secrets marked
+# `sync: false` are entered in the dashboard, never committed.
+services:
+  - type: web
+    name: lecture-visuals
+    runtime: node
+    plan: free # sleeps after 15 min idle (~1 min cold start); use "starter" for real classes
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Render sits behind a proxy; read the client IP from X-Forwarded-For for rate limits.
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
+      # Optional. Without them every stage uses its offline fallback.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Only needed if the page is served from a different origin than this service.
+      - key: ALLOWED_ORIGINS
+        sync: false
