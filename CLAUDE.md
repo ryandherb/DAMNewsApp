@@ -59,7 +59,13 @@ Browser mic → [capture] → WebSocket│→ [STT adapter] → Detection Agent
 
 Status: `Detection Agent` (`src/detection/`), `Information Agent` and `Templates`
 (`src/features/pipeline/`) and the `Database` schema (`supabase/`) exist. The
-`Generation Agent` and graph/timeline rendering don't yet. How the stages connect:
+Node server (`server/`) runs the pipeline per session behind one WebSocket (`/ws`,
+protocol in `src/features/protocol/`, client in `src/features/live/`). STT is
+currently the browser's Web Speech API, so the client sends final transcript
+segments, not audio. The `Generation Agent` is only an interface plus a demo
+placeholder (`src/features/pipeline/generation/`), and graph/timeline rendering
+doesn't exist yet. The server isn't connected to the `Database` yet (no auth check
+at `session.start`, no persistence). How the stages connect:
 [docs/pipeline-handoff.md](docs/pipeline-handoff.md).
 
 ### Contracts
@@ -110,6 +116,9 @@ Current features:
 - `features/theme/`: `useTheme.ts`, the opt-in dark mode (light by default, ignores the device setting), applied to `<html data-theme>` before first render.
 - `features/visuals/`: prototype visual stage. `visualsState.ts` (reducer + selectors), `sampleVisuals.ts`, and `components/` (`VisualStage`, `VisualFigure`).
 - `features/pipeline/`: server-side pipeline, pure TS. `templates/` (catalog, zod payload schemas, `validateTemplatePayload`) and `information/` (Information Agent: heuristic, model, and `informationContextFromDetection`). `anthropicModel.ts` is server-only.
+- `features/protocol/`: the WebSocket message schemas (zod) shared by client and server.
+- `features/live/`: the client end of the socket. `liveConnection.ts` (reconnect, queue, `seq` resume) and `useLiveSession.ts`, the only code that touches the socket.
+- `server/` (top level, never imported by client code): the Node pipeline server. One `PipelineSession` per lecture, `liveSocket.ts` for `/ws`, `staticFiles.ts` serves `dist/` in production. Import Detection modules directly, not from `src/detection/index.ts`, because that also exports React components.
 - `src/detection/` (outside `features/`, kept as merged): the Detection Agent. Import from its `index.ts`; server-only LLM code isn't exported there.
 
 Rules:
@@ -214,7 +223,8 @@ Instrument every stage (capture → STT → extract → validate → render) wit
 
 <!-- Update to match package.json once scaffolded -->
 ```
-npm run dev         # client + server
+npm run dev         # client (Vite) + server (server/, :8787); Vite proxies /ws
+npm start           # production server: dist/ + /ws on $PORT
 npm run typecheck
 npm test
 npm run eval        # real-model accuracy evals (not in CI by default)

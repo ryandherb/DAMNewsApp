@@ -14,7 +14,8 @@ Deaf, hard-of-hearing and low-vision students can miss what a lecturer says and 
 | **Detection Agent**: decides *when* a visual belongs on screen | Working: offline rules classifier, or Gemini with `GEMINI_API_KEY` | `src/detection/` ([PROGRESS.md](src/detection/PROGRESS.md)) |
 | **Information Agent**: picks subject, template, static/dynamic, new or update | Working: offline heuristic, or Claude with `ANTHROPIC_API_KEY` | `src/features/pipeline/information/` |
 | **Templates**: math formula, math graph, econ graph, history timeline | Working, and seeded in the database | `src/features/pipeline/templates/`, `supabase/migrations/` |
-| **Generation Agent**: fills the chosen template | Not started | contract in [docs/pipeline-handoff.md](docs/pipeline-handoff.md) |
+| **Generation Agent**: fills the chosen template | Interface plus a **demo placeholder** (fixed example per template, labelled on screen) | `src/features/pipeline/generation/`, contract in [docs/pipeline-handoff.md](docs/pipeline-handoff.md) |
+| **Pipeline server + WebSocket**: transcript in, validated visuals out | Working | `server/`, protocol in `src/features/protocol/`, client in `src/features/live/` |
 | Rendering graph and timeline visuals | Not started (formulas render) | TEC-20 |
 | Database: accounts, classes, sessions, visuals, notes, usage | Schema and tests done | `supabase/` |
 
@@ -31,7 +32,8 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 
 | Command         | What it does                   |
 | --------------- | ------------------------------ |
-| `npm run dev`   | Starts the local dev server, including the Detection API at `/api/detection` |
+| `npm run dev`   | Starts Vite (the page) and the pipeline server (`server/`, port 8787) together; Vite forwards `/ws` to the server |
+| `npm start`     | Runs the production server: serves `dist/` and `/ws` on `PORT` (what Render runs) |
 | `npm test`      | Runs the tests |
 | `npm run typecheck` | Type-checks without building |
 | `npm run build` | Type-checks and builds `dist/` |
@@ -39,6 +41,24 @@ Open the printed `localhost` URL in **Chrome or Edge**, press **Start listening*
 | `npm run demo:detection` / `demo:detection:web` | Detection demos in the terminal or a web page |
 
 API keys go in environment variables, never in code: `GEMINI_API_KEY` in `src/detection/.env` (copy `src/detection/.env.example`), and `ANTHROPIC_API_KEY` for the Information Agent's model. Without them, both agents use their offline fallback.
+
+### How the page talks to the server
+
+The browser does speech-to-text itself, so only text crosses the network. The page opens **one WebSocket** at `/ws` on its own origin:
+
+```
+page ──session.start, transcript.segment──▶ server: Detection → Information → Generation → validate
+page ◀──session.status, visual.upsert, visual.retract (each with seq)── server
+```
+
+- The client never sees Detection signals or Information decisions, only finished, validated visuals.
+- Every server event has an increasing `seq`. After a dropped connection the page reconnects and sends the last `seq` it applied, and the server replays what it missed.
+- To watch it, open DevTools → Network → WS → `ws`, which shows every frame.
+- Server logs are JSON (pino) with ids and timings, and never transcript text.
+
+### Deploying (Render)
+
+One Render **Web Service** hosts both the page and the socket ([render.yaml](render.yaml)). In the Render dashboard choose New → Blueprint, then pick this repo. Add `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` in the dashboard if you want the model-backed agents; without them every stage uses its offline fallback. The free plan sleeps after 15 minutes idle, so the first visit takes about a minute to wake it.
 
 ### Accessibility
 

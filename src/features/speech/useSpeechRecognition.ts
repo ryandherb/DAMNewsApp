@@ -5,6 +5,7 @@ import {
   finishSession,
   type RecognizedResult,
 } from "../transcript/transcript";
+import type { TranscriptSink } from "./transcriptSink";
 
 export type Status = "listening" | "stopped";
 
@@ -30,7 +31,12 @@ function getRecognitionConstructor() {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
 }
 
-export function useSpeechRecognition() {
+export interface SpeechRecognitionOptions {
+  /** Receives each finalized segment. Omit to keep the transcript local only. */
+  sink?: TranscriptSink;
+}
+
+export function useSpeechRecognition({ sink }: SpeechRecognitionOptions = {}) {
   const [supported] = useState(() => Boolean(getRecognitionConstructor()));
   const [status, setStatus] = useState<Status>("stopped");
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +47,30 @@ export function useSpeechRecognition() {
   const restartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const session = useRef(0);
   const quickEnds = useRef(0);
+  const sinkRef = useRef(sink);
+  // id -> text last handed to the sink, so each segment is sent once and
+  // re-sent only if the browser revises it.
+  const sentSegments = useRef(new Map<string, string>());
+
+  useEffect(() => {
+    sinkRef.current = sink;
+  }, [sink]);
+
+  // Sending is a side effect, so it happens here rather than inside the
+  // setTranscript updaters (which must stay pure; StrictMode runs them twice).
+  useEffect(() => {
+    const target = sinkRef.current;
+    if (!target) return;
+    for (const segment of transcript.segments) {
+      if (sentSegments.current.get(segment.id) === segment.text) continue;
+      sentSegments.current.set(segment.id, segment.text);
+      try {
+        target.sendSegment(segment);
+      } catch (err) {
+        console.error("Transcript sink failed to accept a segment", err);
+      }
+    }
+  }, [transcript.segments]);
 
   const fail = useCallback((message: string) => {
     wantListening.current = false;
@@ -127,7 +157,11 @@ export function useSpeechRecognition() {
     setStatus("stopped");
   }, []);
 
-  const clear = useCallback(() => setTranscript(emptyTranscript), []);
+  // Clearing only affects the local view; segments already sent stay sent.
+  const clear = useCallback(() => {
+    sentSegments.current.clear();
+    setTranscript(emptyTranscript);
+  }, []);
 
   useEffect(
     () => () => {
