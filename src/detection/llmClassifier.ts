@@ -34,7 +34,7 @@ export interface LlmClassifierOptions {
   onUsage?: (record: LlmUsageRecord) => void;
 }
 
-const promptPath = (): string => fileURLToPath(new URL("./prompts/classify.v1.md", import.meta.url).href);
+const promptPath = (): string => fileURLToPath(new URL("./prompts/classify.v3.md", import.meta.url).href);
 
 /** Short content hash of the prompt file; part of the eval cache key. */
 export function promptVersion(): string {
@@ -44,7 +44,7 @@ export function promptVersion(): string {
 // Gemini's responseSchema is an OpenAPI subset (no additionalProperties; nullable instead of type arrays).
 const RESPONSE_SCHEMA = {
   type: "OBJECT",
-  required: ["shouldVisualize", "subject", "visualType", "modeHint", "confidence"],
+  required: ["shouldVisualize", "subject", "visualType", "modeHint", "confidence", "keywords"],
   properties: {
     shouldVisualize: { type: "BOOLEAN" },
     subject: { type: "STRING", enum: [...subjectSchema.options] },
@@ -52,6 +52,8 @@ const RESPONSE_SCHEMA = {
     modeHint: { type: "STRING", enum: [...modeHintSchema.options] },
     confidence: { type: "NUMBER" },
     followsSignalId: { type: "STRING", nullable: true },
+    // Verbatim phrases covering the whole expression; the agent drops any not found in the window.
+    keywords: { type: "ARRAY", items: { type: "STRING" }, maxItems: 6 },
   },
 } as const;
 

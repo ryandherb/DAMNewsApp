@@ -1,6 +1,7 @@
 import { renderLatex } from "../../visuals/utils/renderLatex";
 import { assertNever, err, ok, type Result } from "../result";
 import { getTemplate } from "./catalog";
+import { compileExpression, hasFiniteValue } from "./utils/expression";
 import type {
   EconGraphPayload,
   FilledTemplate,
@@ -81,11 +82,18 @@ function axisIssues(name: string, axis: { min: number; max: number }): string[] 
 }
 
 function mathGraphIssues(p: MathGraphPayload): string[] {
-  return [
-    ...axisIssues("xAxis", p.xAxis),
-    ...axisIssues("yAxis", p.yAxis),
-    ...duplicateLabels(p.curves.map((c) => c.label)),
-  ];
+  const xIssues = axisIssues("xAxis", p.xAxis);
+  const issues = [...xIssues, ...axisIssues("yAxis", p.yAxis), ...duplicateLabels(p.curves.map((c) => c.label))];
+  // The renderer samples each curve with the same parser; reject what it can't plot.
+  // Fixed messages only: the expression is model output.
+  p.curves.forEach((curve, i) => {
+    const compiled = compileExpression(curve.expression);
+    if (!compiled.ok) issues.push(`curves.${i}.expression: does not parse`);
+    else if (xIssues.length === 0 && !hasFiniteValue(compiled.value, p.xAxis.min, p.xAxis.max)) {
+      issues.push(`curves.${i}.expression: no finite values in the x-axis range`);
+    }
+  });
+  return issues;
 }
 
 function econGraphIssues(p: EconGraphPayload): string[] {

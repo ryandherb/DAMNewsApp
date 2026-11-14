@@ -30,8 +30,10 @@ export const classifierOutputSchema = z.object({
   visualType: visualTypeSchema,
   modeHint: modeHintSchema,
   confidence: z.number().finite().min(0).max(1),
-  // The LLM no longer emits keywords; the agent falls back to prefilter matches when this is empty.
-  keywords: z.array(z.string().max(100)).max(20).default([]),
+  // Verbatim phrases to highlight. Bounded loosely here so one over-long phrase can't sink the
+  // whole answer; the agent drops any over 100 characters or not found in the window, and falls
+  // back to prefilter matches when none survive.
+  keywords: z.array(z.string().max(500)).max(20).default([]),
   followsSignalId: z.string().min(1).max(128).nullish(),
 });
 export type ClassifierOutput = z.infer<typeof classifierOutputSchema>;

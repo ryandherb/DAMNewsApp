@@ -1,18 +1,27 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronsDown,
   Eraser,
   Highlighter,
   Mic,
+  LoaderCircle,
   RotateCcw,
+  ScanSearch,
   SlidersHorizontal,
   Square,
   TriangleAlert,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import { useSpeechRecognition } from "@/features/speech/useSpeechRecognition";
 import { TranscriptText } from "@/features/highlights/components/HighlightedText";
-import { ClassVisualStage } from "@/features/visuals/components/ClassVisualStage";
+import { VisualStage } from "@/features/visuals/components/VisualStage";
+import { visualsReducer } from "@/features/visuals/visualsState";
+import { loadClassVisuals, saveClassVisuals } from "@/features/visuals/visualsStorage";
+import { useLiveSession } from "@/features/live/useLiveSession";
+import type { Connection } from "@/features/live/liveConnection";
+import { DetectionLegend, DetectionSignals, DetectionText, useDetection } from "@/detection";
 import { useDisplaySettings } from "@/features/display/useDisplaySettings";
 import { DisplayPanel } from "@/features/display/components/DisplayPanel";
 import { BoardSplitter } from "@/features/display/components/BoardSplitter";
@@ -73,6 +82,31 @@ function Brand({ title, meta, children }: { title: string; meta?: string; childr
   );
 }
 
+/** Whether the page is connected to the pipeline server; shown by icon and words, not colour. */
+function ConnectionPill({
+  connection,
+  problem,
+  title,
+}: {
+  connection: Connection;
+  problem: string | null;
+  title: string | undefined;
+}) {
+  const Icon = CONNECTION_ICONS[connection];
+  return (
+    <p
+      className="m-0 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+      title={title}
+    >
+      <Icon
+        className={cn("size-3.5", connection === "connecting" && "motion-safe:animate-spin")}
+        aria-hidden="true"
+      />
+      <span className="max-md:sr-only">{problem ?? CONNECTION_LABELS[connection]}</span>
+    </p>
+  );
+}
+
 function TopBar({ children }: { children: ReactNode }) {
   return (
     <header className="relative z-20 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-card/70 px-4 py-2 backdrop-blur">
@@ -81,7 +115,29 @@ function TopBar({ children }: { children: ReactNode }) {
   );
 }
 
+const CONNECTION_LABELS: Record<Connection, string> = {
+  live: "Visuals connected",
+  connecting: "Connecting visuals…",
+  offline: "Visuals offline",
+};
+
+const CONNECTION_ICONS: Record<Connection, typeof Wifi> = {
+  live: Wifi,
+  connecting: LoaderCircle,
+  offline: WifiOff,
+};
+
+/**
+ * One class's lecture page. App renders it with `key={classId}`, so opening another
+ * class starts fresh: that class's saved figures, a new transcript and a new
+ * server session.
+ */
 export function Home() {
+  const { classId = "" } = useParams();
+  // This class's figures and favorites, saved as they change (Visual data only).
+  const [visuals, dispatchVisuals] = useReducer(visualsReducer, classId, loadClassVisuals);
+  // Transcript goes to the pipeline server; validated visuals come back onto the board.
+  const live = useLiveSession(dispatchVisuals);
   const {
     supported,
     status,
@@ -94,11 +150,13 @@ export function Home() {
     canUndoClear,
     undoClear,
     dismissUndoClear,
-  } = useSpeechRecognition();
+  } = useSpeechRecognition({ sink: live.sink });
+  // Detection calls the dev API, so it starts off under tests (no network in unit tests).
+  const [detect, setDetect] = useState(import.meta.env.MODE !== "test");
+  const detection = useDetection(segments, detect);
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
   const display = useDisplaySettings();
-  const { classId = "" } = useParams();
   const classes = useClasses();
   const currentClass = classes.state.classes.find((c) => c.id === classId);
   const deskRef = useRef<HTMLElement>(null);
@@ -106,6 +164,8 @@ export function Home() {
   // Ref for the scroll handler's hot path; state so the "Jump to newest" button renders.
   const followLatest = useRef(true);
   const [following, setFollowing] = useState(true);
+
+  useEffect(() => saveClassVisuals(classId, visuals), [classId, visuals]);
 
   // The dashboard marks this class as the one opened last.
   const { dispatch: dispatchClasses } = classes;
@@ -220,6 +280,15 @@ export function Home() {
             )}
             {listening ? "Listening" : "Stopped"}
           </p>
+          <ConnectionPill
+            connection={live.connection}
+            problem={live.problem}
+            title={
+              live.pipeline
+                ? `Detection: ${live.pipeline.detection}. Information: ${live.pipeline.information}. Generation: ${live.pipeline.generation}.`
+                : undefined
+            }
+          />
         </Brand>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -237,6 +306,17 @@ export function Home() {
           >
             <Highlighter aria-hidden="true" />
             <span className="max-md:sr-only">Highlight key phrases</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={detect}
+            aria-label="Detect visuals"
+            title="Detect visuals"
+            onClick={() => setDetect((on) => !on)}
+          >
+            <ScanSearch aria-hidden="true" />
+            <span className="max-xl:sr-only">Detect visuals</span>
           </Button>
           <Popover
             label="Display"
@@ -298,13 +378,33 @@ export function Home() {
         </div>
       )}
 
+      {detection.error && (
+        <div className="px-4 pt-4">
+          <p
+            role="alert"
+            className="m-0 flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm"
+          >
+            <TriangleAlert className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+            {detection.error}
+          </p>
+        </div>
+      )}
+
       {/* On wide screens the student drags the handle (or uses arrow keys on it) to
           give the chalkboard more or less of the desk. */}
       <main
         ref={deskRef}
         className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_45svh] gap-4 p-4 lg:grid-cols-[minmax(0,var(--board-share))_1.5rem_minmax(18rem,1fr)] lg:grid-rows-1 lg:gap-x-1.5"
       >
-        <ClassVisualStage key={currentClass.id} classId={currentClass.id} />
+        <VisualStage
+          state={visuals}
+          dispatch={dispatchVisuals}
+          aside={
+            detect ? (
+              <DetectionSignals signals={detection.signals} classifier={detection.classifier} />
+            ) : undefined
+          }
+        />
         <BoardSplitter
           value={display.settings.boardShare}
           onChange={(v) => display.update("boardShare", v)}
@@ -315,14 +415,28 @@ export function Home() {
           <CardHeader>
             <CardTitle>Transcript</CardTitle>
             <div className="flex items-center gap-3">
-              {highlights && (
+              {detect && (
+                <div className="text-xs">
+                  <DetectionLegend />
+                </div>
+              )}
+              {highlights && !detect && (
                 <p className="m-0 flex items-center gap-1.5 text-xs">
                   <mark className="hl hl-term">Term</mark>
                   <mark className="hl hl-formula">Formula</mark>
                 </p>
               )}
               {/* Clear lives with the transcript it erases, away from the display toggles. */}
-              <Button variant="ghost" size="sm" onClick={clear} disabled={empty}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  clear();
+                  // A cleared transcript starts a fresh detection session.
+                  live.restart();
+                }}
+                disabled={empty}
+              >
                 <Eraser aria-hidden="true" />
                 Clear
               </Button>
@@ -362,13 +476,24 @@ export function Home() {
                       : "text-muted-foreground",
                   )}
                 >
-                  <TranscriptText text={segment.text} enabled={highlights} />
+                  {detect ? (
+                    <DetectionText
+                      text={segment.text}
+                      keywords={detection.keywordsBySegment.get(segment.id)}
+                    />
+                  ) : (
+                    <TranscriptText text={segment.text} enabled={highlights} />
+                  )}
                 </p>
               ))}
             </div>
             {interim && (
               <p className="interim m-0 max-w-[60ch] text-foreground/80 italic" aria-hidden="true">
-                <TranscriptText text={interim} enabled={highlights} interim />
+                {detect ? (
+                  <DetectionText text={interim} />
+                ) : (
+                  <TranscriptText text={interim} enabled={highlights} interim />
+                )}
               </p>
             )}
           </div>

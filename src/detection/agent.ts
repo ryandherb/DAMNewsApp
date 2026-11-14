@@ -5,6 +5,8 @@
 import { classifierOutputSchema, type Classifier, type ClassifierInput, type ClassifierOutput, type Result, type SignalRef } from "./classifier";
 import {
   detectionSignalSchema,
+  MAX_KEYWORD_LENGTH,
+  MAX_KEYWORDS,
   transcriptChunkSchema,
   type DetectionSignal,
   type TranscriptChunk,
@@ -27,7 +29,7 @@ export interface AgentErrorEvent {
   message: string;
 }
 
-export type TraceStage = "no-escalate" | "cooldown" | "duplicate" | "classifier-rejected" | "below-threshold" | "emitted";
+export type TraceStage = "no-escalate" | "held" | "cooldown" | "duplicate" | "classifier-rejected" | "below-threshold" | "emitted";
 
 /**
  * Diagnostic record of what the agent decided for one processed chunk. Opt-in via `onTrace`; it
@@ -72,12 +74,16 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_PRIOR_SIGNALS = 3;
 /** ...that ended within this much lecture time of the current window. */
 const PRIOR_SIGNAL_WINDOW_MS = 60_000;
-const MAX_KEYWORDS = 6;
 
 // Verbs that signal the lecturer is modifying something already shown. During cooldown, only a
 // chunk with one of these (and a prior signal to modify) is worth a classifier call, because a
 // dynamic signal bypasses the cooldown. Not a prefilter rule: it only gates cooldown spend.
 const DYNAMIC_CUE = /\bwhat happens (if|when)\b|\b(shift\w*|move[sd]?|moving|add(s|ed|ing)?|change[sd]?|changing|extend\w*|raise[sd]?|lower(s|ed)?|increase[sd]?|decrease[sd]?|flip\w*|rotate\w*|replace\w*)\b/i;
+
+// A chunk that stops mid-expression ("x squared plus y squared equals"): the rest is usually the
+// next chunk ("seven"). Classifying now would describe half an equation, so hold for one chunk.
+// A bare "is" after a pronoun ("that's all it is", "here it is") ends the sentence, so it is excluded.
+const DANGLING_END = /\b(equals?|equal to|(?<!\b(?:it|that|this|what|there) )is|gives(?: us)?|plus|minus|times|over|divided by|to the(?: power(?: of)?)?|raised to)\s*[,.]?\s*$/i;
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
@@ -88,7 +94,7 @@ function uniqueKeywords(candidates: readonly string[], windowText: string): stri
   for (const raw of candidates) {
     const word = raw.trim();
     const key = word.toLowerCase();
-    if (word === "" || word.length > 100 || seen.has(key) || !haystack.includes(key)) continue;
+    if (word === "" || word.length > MAX_KEYWORD_LENGTH || seen.has(key) || !haystack.includes(key)) continue;
     seen.add(key);
     out.push(word);
     if (out.length === MAX_KEYWORDS) break;
@@ -112,6 +118,8 @@ export function createDetectionAgent(options: AgentOptions): DetectionAgent {
   let counter = 0;
   let sessionId = "";
   let latestText = "";
+  /** The previous chunk was held because it ended mid-expression; process the next one regardless. */
+  let held = false;
   let closed = false;
   let pending = false;
   let running = false;
@@ -186,8 +194,16 @@ export function createDetectionAgent(options: AgentOptions): DetectionAgent {
     // window would re-trigger classification (and near-duplicate signals) on every later chunk.
     const onLatest = shouldEscalate(latestText);
     const mayModify = priorSignals.length > 0 && DYNAMIC_CUE.test(latestText);
-    if (!onLatest.escalate && !mayModify) {
+    const continuing = held;
+    held = false;
+    if (!onLatest.escalate && !mayModify && !continuing) {
       trace("no-escalate", window.windowText, onWindow.reasons);
+      return;
+    }
+    // Hold at most one chunk, so latency stays bounded even if the next chunk also dangles.
+    if (!continuing && onLatest.escalate && DANGLING_END.test(latestText)) {
+      held = true;
+      trace("held", window.windowText, onWindow.reasons);
       return;
     }
 

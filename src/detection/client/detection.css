@@ -4,14 +4,7 @@
   --det-card-border: #d0d0d0;
   --det-muted: #5c5c5c;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --det-pre-bg: #5a4800;
-    --det-kw-bg: #8a4b00;
-    --det-card-border: #3a3d44;
-    --det-muted: #a0a0a0;
-  }
-}
+/* The app is light-only, so these never switch with the OS dark setting. */
 
 /* Meaning is carried by underline style and weight too, not color alone. */
 mark.det {

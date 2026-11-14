@@ -43,6 +43,39 @@ describe("classifyByRules", () => {
   const followUp = (latestText: string, recentSignals: ClassifierInput["recentSignals"]) =>
     classifyByRules(input(latestText, { windowText: `here is the demand curve. ${latestText}`, recentSignals }));
 
+  it("highlights a spoken formula as one phrase, not operator fragments", () => {
+    const text =
+      "The quadratic formula says X equals negative B plus or minus the square root of B squared minus 4AC over 2A.";
+    const out = classifyByRules(input(text));
+    expect(out.visualType).toBe("formula");
+    expect(out.keywords[0]).toBe(
+      "X equals negative B plus or minus the square root of B squared minus 4AC over 2A",
+    );
+    // The formula's name is kept; operator words inside the expression aren't repeated.
+    expect(out.keywords).toContain("quadratic");
+    expect(out.keywords).not.toContain("plus");
+  });
+
+  it("keeps a comma inside the expression and stops at the sentence end", () => {
+    const out = classifyByRules(input("so x equals four a c, all over two a. Any questions?"));
+    expect(out.keywords[0]).toBe("x equals four a c, all over two a");
+  });
+
+  it("caps the expression span at 200 characters", () => {
+    const out = classifyByRules(input(`x equals ${"one plus ".repeat(40)}two`));
+    expect(out.keywords[0]?.length).toBeLessThanOrEqual(200);
+    expect(out.keywords[0]?.startsWith("x equals")).toBe(true);
+  });
+
+  it("treats several dates in one chunk as a confident timeline, one date as weak", () => {
+    const several = classifyByRules(input("the wall went up in 1961 and Kennedy spoke there in 1963"));
+    expect(several).toMatchObject({ shouldVisualize: true, visualType: "timeline" });
+    expect(several.confidence).toBeGreaterThanOrEqual(0.6);
+    const bc = classifyByRules(input("the Republic lasted from 509 BC until 27 BC"));
+    expect(bc).toMatchObject({ visualType: "timeline" });
+    expect(bc.confidence).toBeGreaterThanOrEqual(0.6);
+  });
+
   it("detects a dynamic follow-up and inherits what it modifies", () => {
     expect(followUp("now shift it right", [econGraph])).toMatchObject({
       modeHint: "dynamic",

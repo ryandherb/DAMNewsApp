@@ -80,9 +80,16 @@ function IndexCard({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
+/** A plain card for developer panels (detection signals), styled to sit with the index cards. */
+function DebugCard({ children }: { children: ReactNode }) {
+  return (
+    <Card className="shrink-0 p-4 text-sm [&_h2]:mt-0 [&_h2]:text-base [&_h2]:font-bold">{children}</Card>
+  );
+}
+
 function Chalkboard({ children }: { children: ReactNode }) {
   return (
-    <div className="chalkboard relative flex min-h-[20rem] min-w-0 flex-col">
+    <div className="chalkboard relative flex min-h-[20rem] min-w-0 flex-1 flex-col">
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <filter id="chalk-rough">
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" />
@@ -98,9 +105,11 @@ function Chalkboard({ children }: { children: ReactNode }) {
 interface Props {
   state: VisualsState;
   dispatch: Dispatch<VisualsAction>;
+  /** Extra panel shown under Figures and Favorites, e.g. the detection debug list. */
+  aside?: ReactNode;
 }
 
-export function VisualStage({ state, dispatch }: Props) {
+export function VisualStage({ state, dispatch, aside }: Props) {
   const current = selectCurrent(state);
   const history = selectHistory(state);
   const pinned = selectPinned(state);
@@ -118,7 +127,7 @@ export function VisualStage({ state, dispatch }: Props) {
 
   if (!current) {
     return (
-      <section aria-label="Visuals" className="grid min-h-0">
+      <section aria-label="Visuals" className="flex min-h-0 flex-col gap-4 overflow-y-auto">
         <Chalkboard>
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
             <ChalkStick />
@@ -135,6 +144,7 @@ export function VisualStage({ state, dispatch }: Props) {
             </Button>
           </div>
         </Chalkboard>
+        {aside && <DebugCard>{aside}</DebugCard>}
       </section>
     );
   }
@@ -288,6 +298,7 @@ export function VisualStage({ state, dispatch }: Props) {
             )}
           </nav>
         </IndexCard>
+        {aside && <DebugCard>{aside}</DebugCard>}
       </div>
     </section>
   );

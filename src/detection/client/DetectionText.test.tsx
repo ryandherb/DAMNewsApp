@@ -22,6 +22,18 @@ describe("detectionRuns", () => {
     ]);
   });
 
+  it("marks the part of a keyword that spans into or out of this segment", () => {
+    const kw = ["x squared plus y squared equals seven"];
+    expect(marked("x squared plus y squared equals", kw)).toEqual([["kw", "x squared plus y squared equals"]]);
+    expect(marked("seven", kw)).toEqual([["kw", "seven"]]);
+    expect(marked("so we have x squared plus", kw)).toEqual([["kw", "x squared plus"]]);
+    expect(marked("equals seven, okay", kw)).toEqual([["kw", "equals seven"]]);
+  });
+
+  it("does not mark a single short shared word", () => {
+    expect(marked("we start with the", ["the Taylor series"])).toEqual([]);
+  });
+
   it("treats keyword text literally, not as a regex", () => {
     expect(marked("f(x) and fxx", ["f(x)", ".*"])).toEqual([["kw", "f(x)"]]);
   });

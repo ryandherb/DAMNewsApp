@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"visuals": {
                   Row: {
-                    "confidence": number,"created_at": string,"current_rev": number,"detection_event_id": string | null,"id": string,"mode": string,"model_version": string | null,"payload": NonNullable<Json>,"session_id": string,"source_end_ms": number,"source_start_ms": number,"template_id": string,"updated_at": string,"user_id": string
+                    "confidence": number,"created_at": string,"current_rev": number,"detection_event_id": string | null,"id": string,"mode": string,"model_version": string | null,"payload": NonNullable<Json>,"session_id": string,"source_end_ms": number,"source_start_ms": number,"template_id": string,"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "confidence": number,"created_at"?: string,"current_rev"?: number,"detection_event_id"?: string | null,"id"?: string,"mode": string,"model_version"?: string | null,"payload": NonNullable<Json>,"session_id": string,"source_end_ms": number,"source_start_ms": number,"template_id": string,"updated_at"?: string,"user_id": string
+                    "confidence": number,"created_at"?: string,"current_rev"?: number,"detection_event_id"?: string | null,"id"?: string,"mode": string,"model_version"?: string | null,"payload": NonNullable<Json>,"session_id": string,"source_end_ms": number,"source_start_ms": number,"template_id": string,"title": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "confidence"?: number,"created_at"?: string,"current_rev"?: number,"detection_event_id"?: string | null,"id"?: string,"mode"?: string,"model_version"?: string | null,"payload"?: NonNullable<Json>,"session_id"?: string,"source_end_ms"?: number,"source_start_ms"?: number,"template_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "confidence"?: number,"created_at"?: string,"current_rev"?: number,"detection_event_id"?: string | null,"id"?: string,"mode"?: string,"model_version"?: string | null,"payload"?: NonNullable<Json>,"session_id"?: string,"source_end_ms"?: number,"source_start_ms"?: number,"template_id"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

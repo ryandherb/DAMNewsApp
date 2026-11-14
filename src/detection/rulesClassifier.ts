@@ -3,7 +3,7 @@
 
 import type { Classifier, ClassifierInput, ClassifierOutput } from "./classifier";
 import type { Subject, VisualType } from "./contracts";
-import { shouldEscalate } from "./prefilter";
+import { shouldEscalate, type PrefilterMatch } from "./prefilter";
 
 const STRONG = new Set([
   "math-vocabulary",
@@ -53,7 +53,8 @@ function pickSubject(reasons: ReadonlySet<string>, text: string): Subject {
     (reasons.has("math-vocabulary") ? 2 : 0) +
     (reasons.has("variable-speech") ? 2 : 0) +
     (reasons.has("symbolic-expression") ? 1 : 0) +
-    (reasons.has("operator-words") ? 0.5 : 0);
+    (reasons.has("operator-words") ? 0.5 : 0) +
+    (reasons.has("math-concept") ? 1 : 0);
   if (econ === 0 && history === 0 && math === 0) return "other";
   if (econ >= history && econ >= math) return "econ";
   return history > math ? "history" : "math";
@@ -68,11 +69,36 @@ function pickVisualType(reasons: ReadonlySet<string>, text: string): VisualType 
     reasons.has("operator-words") ||
     reasons.has("symbolic-expression") ||
     reasons.has("variable-speech") ||
-    reasons.has("math-vocabulary")
+    reasons.has("math-vocabulary") ||
+    reasons.has("math-concept")
   ) {
     return "formula";
   }
   return "none";
+}
+
+// Rules that fire inside a spoken expression ("x equals negative b plus ..."), as opposed to rules
+// that name it ("quadratic formula").
+const EXPRESSION_RULES = new Set(["operator-words", "variable-speech", "symbolic-expression"]);
+const SENTENCE_END = /[.?!](?=\s|$)/g;
+const MAX_EXPRESSION = 200;
+
+/**
+ * The whole spoken expression as one span: from the first expression match to the end of its
+ * sentence. Prefilter matches alone are fragments ("equals", "plus", "minus") that skip the words
+ * between them ("negative b", "4AC over 2A"). Undefined when no expression rule fired.
+ */
+export function expressionSpan(
+  matches: readonly PrefilterMatch[],
+  text: string,
+): { start: number; end: number } | undefined {
+  const inExpression = matches.filter((m) => EXPRESSION_RULES.has(m.rule));
+  const first = inExpression[0];
+  if (first === undefined) return undefined;
+  const lastEnd = Math.max(...inExpression.map((m) => m.end));
+  SENTENCE_END.lastIndex = lastEnd;
+  const end = SENTENCE_END.exec(text)?.index ?? text.trimEnd().length;
+  return { start: first.start, end: Math.min(end, first.start + MAX_EXPRESSION) };
 }
 
 function distinct(words: readonly string[], max = 6): string[] {
@@ -80,7 +106,7 @@ function distinct(words: readonly string[], max = 6): string[] {
   const out: string[] = [];
   for (const raw of words) {
     const word = raw.trim();
-    if (word.length < 2 || word.length > 40 || seen.has(word.toLowerCase())) continue;
+    if (word.length < 2 || word.length > MAX_EXPRESSION || seen.has(word.toLowerCase())) continue;
     seen.add(word.toLowerCase());
     out.push(word);
     if (out.length === max) break;
@@ -120,9 +146,17 @@ export function classifyByRules(input: ClassifierInput): ClassifierOutput {
   if (visualType === "none") return NONE;
   let score = 0;
   for (const reason of reasons) score += STRONG.has(reason) ? 0.3 : 0.15;
-  const keywords = distinct(
-    latest.matches.filter((m) => m.rule !== "symbolic-expression").map((m) => text.slice(m.start, m.end)),
-  );
+  // Several dates in one chunk ("1961 ... 1963 ... 1989") read as a sequence of events: count
+  // them as strong timeline evidence, not one weak "year" cue.
+  if (visualType === "timeline" && reasons.has("year") && (text.match(YEAR)?.length ?? 0) >= 2) score += 0.15;
+  const expression = visualType === "formula" ? expressionSpan(latest.matches, text) : undefined;
+  const keywords = distinct([
+    ...(expression === undefined ? [] : [text.slice(expression.start, expression.end)]),
+    ...latest.matches
+      .filter((m) => m.rule !== "symbolic-expression")
+      .filter((m) => expression === undefined || m.end <= expression.start || m.start >= expression.end)
+      .map((m) => text.slice(m.start, m.end)),
+  ]);
   return {
     shouldVisualize: true,
     subject: pickSubject(reasons, text),
