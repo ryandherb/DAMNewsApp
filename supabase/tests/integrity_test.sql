@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(36);
 
 -- Fixture: users A and B, a class each, a lecture for A that started now,
 -- and one for A that started at 11:30pm on Oct 31 (Chicago time).
@@ -51,12 +51,12 @@ select throws_ok($$insert into public.lecture_sessions (user_id, class_id, conse
 select throws_ok($$insert into public.detection_events (session_id, user_id, start_ms, end_ms) values ('a2000000-0000-0000-0000-000000000000', 'bbbbbbbb-0000-0000-0000-000000000002', 0, 1)$$, '23503', null, 'detection_events: user must own the session');
 select throws_ok($$insert into public.detection_events (session_id, user_id, start_ms, end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 5, 1)$$, '23514', null, 'detection_events: window cannot end before it starts');
 
-select throws_ok($$insert into public.visuals (session_id, user_id, detection_event_id, template_id, mode, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'b3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'static', '{}', 0.9, 0, 1)$$, '23503', null, 'visuals: detection event must be from the same session');
-select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', '{}', 1.5, 0, 1)$$, '23514', null, 'visuals: confidence must be between 0 and 1');
-select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', '[1,2]', 0.9, 0, 1)$$, '23514', null, 'visuals: payload must be a JSON object');
+select throws_ok($$insert into public.visuals (session_id, user_id, detection_event_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'b3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'static', 'Graph', '{}', 0.9, 0, 1)$$, '23503', null, 'visuals: detection event must be from the same session');
+select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', 'Graph', '{}', 1.5, 0, 1)$$, '23514', null, 'visuals: confidence must be between 0 and 1');
+select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', 'Graph', '[1,2]', 0.9, 0, 1)$$, '23514', null, 'visuals: payload must be a JSON object');
 
-insert into public.visuals (id, session_id, user_id, detection_event_id, template_id, mode, payload, confidence, source_start_ms, source_end_ms) values
-  ('a4000000-0000-0000-0000-000000000000', 'a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'dynamic', '{"curves":1}', 0.9, 0, 1000);
+insert into public.visuals (id, session_id, user_id, detection_event_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values
+  ('a4000000-0000-0000-0000-000000000000', 'a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'dynamic', 'Supply and demand', '{"curves":1}', 0.9, 0, 1000);
 update public.visuals set payload = '{"curves":2}', current_rev = current_rev + 1, source_end_ms = 2000
   where id = 'a4000000-0000-0000-0000-000000000000';
 select is((select current_rev from public.visuals where id = 'a4000000-0000-0000-0000-000000000000'), 2, 'visuals: dynamic update bumps current_rev');
@@ -67,6 +67,25 @@ insert into public.lecture_notes (session_id, user_id, content) values ('a200000
 insert into public.lecture_notes (session_id, user_id, content) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'v2')
   on conflict (session_id) do update set content = excluded.content;
 select is((select content from public.lecture_notes where session_id = 'a2000000-0000-0000-0000-000000000000'), 'v2', 'lecture_notes: upsert keeps one row per session');
+
+-- ---------------------------------------------------------------------------
+-- DB-18: visual titles (InformationDecision.title: trimmed, 1-80 characters)
+-- ---------------------------------------------------------------------------
+select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', '{}', 0.9, 0, 1)$$, '23502', null, 'visuals: title is required');
+select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', '', '{}', 0.9, 0, 1)$$, '23514', null, 'visuals: title cannot be empty');
+select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', repeat('a', 81), '{}', 0.9, 0, 1)$$, '23514', null, 'visuals: title is at most 80 characters');
+select throws_ok($$insert into public.visuals (session_id, user_id, template_id, mode, title, payload, confidence, source_start_ms, source_end_ms) values ('a2000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000000', 'static', ' Padded ', '{}', 0.9, 0, 1)$$, '23514', null, 'visuals: title must be trimmed');
+
+-- ---------------------------------------------------------------------------
+-- DB-18: one active version per template key
+-- ---------------------------------------------------------------------------
+select is((select count(*) from public.templates where key = 'econ.graph' and is_active), 1::bigint, 'templates: a seeded key resolves to exactly one active row');
+select throws_ok($$insert into public.templates (key, version, subject, kind, json_schema) values ('test.graph', 2, 'math', 'graph', '{"type":"object"}')$$, '23505', null, 'templates: a second active version of a key is rejected');
+select lives_ok($$insert into public.templates (key, version, subject, kind, json_schema, is_active) values ('test.graph', 2, 'math', 'graph', '{"type":"object"}', false)$$, 'templates: an inactive new version is allowed');
+-- Deactivate the old version first, then activate the new one (a single swap
+-- statement can trip the unique index depending on row order).
+select lives_ok($$update public.templates set is_active = false where key = 'test.graph' and version = 1; update public.templates set is_active = true where key = 'test.graph' and version = 2$$, 'templates: deactivate old, then activate new');
+select is((select version from public.templates where key = 'test.graph' and is_active), 2, 'templates: version 2 is now the active one');
 
 -- ---------------------------------------------------------------------------
 -- Usage and the free-tier cap
