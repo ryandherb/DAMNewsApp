@@ -43,6 +43,15 @@ describe("classifyByRules", () => {
   const followUp = (latestText: string, recentSignals: ClassifierInput["recentSignals"]) =>
     classifyByRules(input(latestText, { windowText: `here is the demand curve. ${latestText}`, recentSignals }));
 
+  it("treats several dates in one chunk as a confident timeline, one date as weak", () => {
+    const several = classifyByRules(input("the wall went up in 1961 and Kennedy spoke there in 1963"));
+    expect(several).toMatchObject({ shouldVisualize: true, visualType: "timeline" });
+    expect(several.confidence).toBeGreaterThanOrEqual(0.6);
+    const bc = classifyByRules(input("the Republic lasted from 509 BC until 27 BC"));
+    expect(bc).toMatchObject({ visualType: "timeline" });
+    expect(bc.confidence).toBeGreaterThanOrEqual(0.6);
+  });
+
   it("detects a dynamic follow-up and inherits what it modifies", () => {
     expect(followUp("now shift it right", [econGraph])).toMatchObject({
       modeHint: "dynamic",

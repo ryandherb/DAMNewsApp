@@ -127,6 +127,27 @@ describe("createDetectionAgent", () => {
     expect(signals[0]?.keywords).not.toContain("invented phrase");
   });
 
+  it("holds a chunk that ends mid-expression and classifies it with the next one", async () => {
+    const formula: ClassifierOutput = { ...graph, subject: "math", visualType: "formula", keywords: ["seven"] };
+    const traces: AgentTrace[] = [];
+    const { agent, inputs, signals } = setup(ok(formula), { onTrace: (t) => traces.push(t) });
+    await agent.push(chunk("x squared plus y squared equals", 0));
+    expect(inputs).toHaveLength(0);
+    expect(traces.at(-1)?.stage).toBe("held");
+    await agent.push(chunk("seven", 2000));
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]?.windowText).toBe("x squared plus y squared equals seven");
+    expect(signals).toHaveLength(1);
+  });
+
+  it("holds at most one chunk, so a second dangling chunk is classified", async () => {
+    const formula: ClassifierOutput = { ...graph, subject: "math", visualType: "formula", keywords: [] };
+    const { agent, inputs } = setup(ok(formula));
+    await agent.push(chunk("the derivative of x squared is", 0));
+    await agent.push(chunk("two x plus", 2000));
+    expect(inputs).toHaveLength(1);
+  });
+
   it("caps keywords at 6", async () => {
     const words = ["demand", "supply", "curve", "shifts", "marginal", "surplus", "shortage"];
     const { agent, signals } = setup(ok({ ...graph, keywords: words }));

@@ -5,6 +5,7 @@ import { VisualStage } from "../features/visuals/components/VisualStage";
 import { emptyVisuals, visualsReducer } from "../features/visuals/visualsState";
 import { Icon } from "../components/Icon";
 import { useTheme } from "../features/theme/useTheme";
+import { DetectionLegend, DetectionSignals, DetectionText, useDetection } from "../detection";
 
 const HIGHLIGHTS_KEY = "transcript-highlights";
 const TEXT_SIZE_KEY = "transcript-text-size";
@@ -40,6 +41,9 @@ export function Home() {
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
   const { theme, toggle: toggleTheme } = useTheme();
+  // Detection calls the dev API, so it starts off under tests (no network in unit tests).
+  const [detect, setDetect] = useState(import.meta.env.MODE !== "test");
+  const detection = useDetection(segments, detect);
   // Display options fold behind one button on narrow screens; always shown on wide ones.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
@@ -133,6 +137,13 @@ export function Home() {
             >
               Highlight key phrases
             </button>
+            <button
+              type="button"
+              aria-pressed={detect}
+              onClick={() => setDetect((on) => !on)}
+            >
+              Detect visuals
+            </button>
             <div className="text-size" role="group" aria-label="Text size">
               <button
                 type="button"
@@ -183,13 +194,25 @@ export function Home() {
               {error}
             </p>
           )}
+          {detection.error && (
+            <p role="alert" className="error">
+              {detection.error}
+            </p>
+          )}
           <VisualStage state={visuals} dispatch={dispatchVisuals} />
+          {detect && (
+            <DetectionSignals
+              signals={detection.signals}
+              classifier={detection.classifier}
+            />
+          )}
         </div>
 
         <div className="notebook">
           <div className="notebook-head">
             <h2>Transcript</h2>
-            {highlights && (
+            {detect && <DetectionLegend />}
+            {highlights && !detect && (
               <p className="legend">
                 <mark className="hl hl-term">Term</mark>
                 <mark className="hl hl-formula">Formula</mark>
@@ -221,13 +244,24 @@ export function Home() {
                     i === lastIndex && !interim ? "line line-now" : "line"
                   }
                 >
-                  <TranscriptText text={segment.text} enabled={highlights} />
+                  {detect ? (
+                    <DetectionText
+                      text={segment.text}
+                      keywords={detection.keywordsBySegment.get(segment.id)}
+                    />
+                  ) : (
+                    <TranscriptText text={segment.text} enabled={highlights} />
+                  )}
                 </p>
               ))}
             </div>
             {interim && (
               <p className="line line-now interim" aria-hidden="true">
-                <TranscriptText text={interim} enabled={highlights} interim />
+                {detect ? (
+                  <DetectionText text={interim} />
+                ) : (
+                  <TranscriptText text={interim} enabled={highlights} interim />
+                )}
               </p>
             )}
           </div>

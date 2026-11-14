@@ -12,6 +12,7 @@ export type MissKind = "false-negative" | "false-positive" | "wrong-type" | "wro
  */
 export const STAGE_ORDER: readonly TraceStage[] = [
   "no-escalate",
+  "held",
   "cooldown",
   "duplicate",
   "classifier-rejected",
@@ -105,7 +106,7 @@ export interface SweepCandidate {
 export const SWEEP_THRESHOLDS: readonly number[] = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 
 function emptyStageCounts(): StageCounts {
-  return { "no-escalate": 0, cooldown: 0, duplicate: 0, "classifier-rejected": 0, "below-threshold": 0, emitted: 0 };
+  return { "no-escalate": 0, held: 0, cooldown: 0, duplicate: 0, "classifier-rejected": 0, "below-threshold": 0, emitted: 0 };
 }
 
 function emptyConfusion(): EvalReport["visualTypeConfusion"] {

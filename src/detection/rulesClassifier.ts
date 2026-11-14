@@ -53,7 +53,8 @@ function pickSubject(reasons: ReadonlySet<string>, text: string): Subject {
     (reasons.has("math-vocabulary") ? 2 : 0) +
     (reasons.has("variable-speech") ? 2 : 0) +
     (reasons.has("symbolic-expression") ? 1 : 0) +
-    (reasons.has("operator-words") ? 0.5 : 0);
+    (reasons.has("operator-words") ? 0.5 : 0) +
+    (reasons.has("math-concept") ? 1 : 0);
   if (econ === 0 && history === 0 && math === 0) return "other";
   if (econ >= history && econ >= math) return "econ";
   return history > math ? "history" : "math";
@@ -68,7 +69,8 @@ function pickVisualType(reasons: ReadonlySet<string>, text: string): VisualType 
     reasons.has("operator-words") ||
     reasons.has("symbolic-expression") ||
     reasons.has("variable-speech") ||
-    reasons.has("math-vocabulary")
+    reasons.has("math-vocabulary") ||
+    reasons.has("math-concept")
   ) {
     return "formula";
   }
@@ -120,6 +122,9 @@ export function classifyByRules(input: ClassifierInput): ClassifierOutput {
   if (visualType === "none") return NONE;
   let score = 0;
   for (const reason of reasons) score += STRONG.has(reason) ? 0.3 : 0.15;
+  // Several dates in one chunk ("1961 ... 1963 ... 1989") read as a sequence of events: count
+  // them as strong timeline evidence, not one weak "year" cue.
+  if (visualType === "timeline" && reasons.has("year") && (text.match(YEAR)?.length ?? 0) >= 2) score += 0.15;
   const keywords = distinct(
     latest.matches.filter((m) => m.rule !== "symbolic-expression").map((m) => text.slice(m.start, m.end)),
   );

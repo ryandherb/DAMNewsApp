@@ -44,6 +44,20 @@ describe("shouldEscalate", () => {
     expect(spans).toHaveLength(2);
   });
 
+  it.each([
+    ["relative-time timeline", "dinosaurs died out sixty six million years ago", "timeline-vocabulary"],
+    ["years later", "about two hundred years later the glaciers retreated", "timeline-vocabulary"],
+    ["spoken exponent", "two to the n grows faster than any polynomial", "operator-words"],
+    ["rate formula", "the growth rate is output this year over output last year", "operator-words"],
+    ["named concept", "next up is the Maclaurin series", "math-concept"],
+    ["definition cue", "the variance is defined as the mean squared deviation", "definition-cue"],
+    ["formula-for cue", "here's the formula for compound interest", "definition-cue"],
+  ])("escalates a %s", (_name, text, reason) => {
+    const result = shouldEscalate(text);
+    expect(result.escalate).toBe(true);
+    expect(result.reasons).toContain(reason);
+  });
+
   describe("positives (recall)", () => {
     it.each(positives.map((c) => [c.id, c] as const))("escalates %s", (_id, c) => {
       expect(shouldEscalate(textOf(c.chunks)).escalate).toBe(true);

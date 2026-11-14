@@ -18,7 +18,40 @@ function occurrences(text: string, word: string): { start: number; end: number }
   const trimmed = word.trim();
   if (trimmed === "") return [];
   const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(trimmed)}(?![\\p{L}\\p{N}])`, "giu");
-  return [...text.matchAll(re)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  const whole = [...text.matchAll(re)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  return whole.length > 0 ? whole : edgeOverlap(text, trimmed);
+}
+
+const WORD = /[\p{L}\p{N}']+/gu;
+
+/**
+ * A keyword can span two transcript segments ("x squared plus y squared equals" + "seven"). When
+ * this segment holds only part of it, find that part: the segment's trailing words that start the
+ * keyword, its leading words that end the keyword, or the whole segment inside the keyword.
+ * Whole words only, compared case-insensitively.
+ */
+function edgeOverlap(text: string, keyword: string): { start: number; end: number }[] {
+  const kw = [...keyword.matchAll(WORD)].map((m) => m[0].toLowerCase());
+  const words = [...text.matchAll(WORD)].map((m) => ({ w: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length }));
+  if (kw.length < 2 || words.length === 0) return [];
+  const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((w, i) => w === b[i]);
+  const span = (from: number, to: number) => [{ start: words[from]?.start ?? 0, end: words[to]?.end ?? 0 }];
+  const ws = words.map((x) => x.w);
+
+  // The whole segment sits inside the keyword.
+  for (let i = 0; i + ws.length <= kw.length && ws.length < kw.length; i++) {
+    if (same(kw.slice(i, i + ws.length), ws)) return span(0, ws.length - 1);
+  }
+  // Longest run of trailing segment words that begins the keyword, or of leading words that ends it.
+  // A single shared word must be at least 4 letters, so "the" or "of" alone never lights up.
+  const enough = (part: readonly string[]) => part.length >= 2 || (part[0]?.length ?? 0) >= 4;
+  for (let k = Math.min(kw.length - 1, ws.length); k >= 1; k--) {
+    const tail = ws.slice(-k);
+    if (same(tail, kw.slice(0, k)) && enough(tail)) return span(ws.length - k, ws.length - 1);
+    const head = ws.slice(0, k);
+    if (same(head, kw.slice(-k)) && enough(head)) return span(0, k - 1);
+  }
+  return [];
 }
 
 /**

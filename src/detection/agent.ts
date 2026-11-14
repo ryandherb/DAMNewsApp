@@ -27,7 +27,7 @@ export interface AgentErrorEvent {
   message: string;
 }
 
-export type TraceStage = "no-escalate" | "cooldown" | "duplicate" | "classifier-rejected" | "below-threshold" | "emitted";
+export type TraceStage = "no-escalate" | "held" | "cooldown" | "duplicate" | "classifier-rejected" | "below-threshold" | "emitted";
 
 /**
  * Diagnostic record of what the agent decided for one processed chunk. Opt-in via `onTrace`; it
@@ -79,6 +79,10 @@ const MAX_KEYWORDS = 6;
 // dynamic signal bypasses the cooldown. Not a prefilter rule: it only gates cooldown spend.
 const DYNAMIC_CUE = /\bwhat happens (if|when)\b|\b(shift\w*|move[sd]?|moving|add(s|ed|ing)?|change[sd]?|changing|extend\w*|raise[sd]?|lower(s|ed)?|increase[sd]?|decrease[sd]?|flip\w*|rotate\w*|replace\w*)\b/i;
 
+// A chunk that stops mid-expression ("x squared plus y squared equals"): the rest is usually the
+// next chunk ("seven"). Classifying now would describe half an equation, so hold for one chunk.
+const DANGLING_END = /\b(equals?|equal to|is|gives(?: us)?|plus|minus|times|over|divided by|to the(?: power(?: of)?)?|raised to)\s*[,.]?\s*$/i;
+
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 function uniqueKeywords(candidates: readonly string[], windowText: string): string[] {
@@ -112,6 +116,8 @@ export function createDetectionAgent(options: AgentOptions): DetectionAgent {
   let counter = 0;
   let sessionId = "";
   let latestText = "";
+  /** The previous chunk was held because it ended mid-expression; process the next one regardless. */
+  let held = false;
   let closed = false;
   let pending = false;
   let running = false;
@@ -186,8 +192,16 @@ export function createDetectionAgent(options: AgentOptions): DetectionAgent {
     // window would re-trigger classification (and near-duplicate signals) on every later chunk.
     const onLatest = shouldEscalate(latestText);
     const mayModify = priorSignals.length > 0 && DYNAMIC_CUE.test(latestText);
-    if (!onLatest.escalate && !mayModify) {
+    const continuing = held;
+    held = false;
+    if (!onLatest.escalate && !mayModify && !continuing) {
       trace("no-escalate", window.windowText, onWindow.reasons);
+      return;
+    }
+    // Hold at most one chunk, so latency stays bounded even if the next chunk also dangles.
+    if (!continuing && onLatest.escalate && DANGLING_END.test(latestText)) {
+      held = true;
+      trace("held", window.windowText, onWindow.reasons);
       return;
     }
 

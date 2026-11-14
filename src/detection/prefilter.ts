@@ -11,12 +11,25 @@ const RULES: readonly Rule[] = [
   {
     reason: "operator-words",
     pattern:
-      /\b(equals?|equal to|squared?|cubed?|square roots?|raised to|to the power|divided by|plus|minus|times)\b/i,
+      /\b(equals?|equal to|squared?|cubed?|square roots?|raised to|to the power|divided by|plus|minus|times|to the (?:ex|x|n|y|why|negative)|percent(?:age)? change|rate of change|growth rate)\b/i,
   },
   {
     reason: "math-vocabulary",
     pattern:
       /\b(derivatives?|integral|integrate|differentiate|slope|tangent|limit|quadratic|parabola|para bola|polynomial|logarithm|exponential|sine|cosine|sign of|cosign|formula|variable|coefficient|theorem|dx)\b/i,
+  },
+  {
+    // Named concepts whose standard formula is the visual, even when no symbols are spoken.
+    // Weak on its own ("a series of events"); the classifier decides.
+    reason: "math-concept",
+    pattern:
+      /\b(series|factorial|summation|sigma notation|expansion|matri(x|ces)|vectors?|determinant|eigen\w*|probabilit(y|ies)|variance|standard deviation|identity|binomial|logarithms?|log of|natural log|exponent|asymptote|vertex)\b/i,
+  },
+  {
+    // The lecturer is about to state something formal: "the definition of", "is given by".
+    reason: "definition-cue",
+    pattern:
+      /\b(definition of|defined as|is given by|(formula|equation|expression|identity|law|rule) (for|of)|written as|let's write( down)?|write (this|that|it) (down|out))\b/i,
   },
   {
     // Spoken letter variables as ASR renders them: "why equals", "ex squared".
@@ -44,7 +57,7 @@ const RULES: readonly Rule[] = [
   {
     reason: "timeline-vocabulary",
     pattern:
-      /\b(timeline|chronolog\w*|century|centuries|decade|era|period|phases?|first\b.*\bthen|followed (by|until))\b/i,
+      /\b(timeline|chronolog\w*|century|centuries|decade|era|period|phases?|first\b.*\bthen|followed (by|until)|(?:thousand|million|billion|hundred) years|years (?:ago|later|before|after))\b/i,
   },
 ];
 
