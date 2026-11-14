@@ -24,7 +24,7 @@ OWN-WORLD:
 - Green (light) or chalk yellow (dark) marks only the primary action; brick red only means live.
 - Terms are mint-highlighted and bold; formulas are amber and monospace.
 - Dark: the same hall with the lights dimmed: everything slate, primary in chalk yellow.
-- Type: Fraunces (title, cards, transcript), Inter (UI), Caveat (chalk titles), JetBrains Mono (figure numbers, counters, formulas).
+- Type: Newsreader (title, cards, transcript), Atkinson Hyperlegible Next (UI), Caveat (chalk titles), Atkinson Hyperlegible Mono (figure numbers, counters, formulas). Inter and Fraunces were dropped as AI-builder defaults.
 
 STORY: The student glances down, reads the newest line on the handout, and sees the professor's figure redrawn in chalk on the board beside it.
 

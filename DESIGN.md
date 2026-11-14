@@ -73,12 +73,21 @@ The spec says its own text pairings must hold 7:1, and a few of its values didn'
 
 | Role | Face (token) | Where |
 |---|---|---|
-| UI | Inter (`--font-sans`) | Buttons, history items, descriptions, status. 0.875rem/500; status 0.75rem. |
-| Display / editorial | Fraunces (`--font-serif`) | App title 1.125rem/600, card titles 1rem/600, transcript body (1rem × text size). |
+| UI | Atkinson Hyperlegible Next (`--font-sans`) | Buttons, history items, descriptions, status. 0.875rem/500; status 0.75rem. |
+| Editorial | Newsreader (`--font-serif`) | App title 1.25rem/620, card titles 1.0625rem/620, sign-in heading 2.25rem/600, transcript body (1rem × text size, weight 450). |
 | Chalk handwriting | Caveat (`--font-hand`) | Figure titles 2.4rem/700 (1.9rem on phones); empty-board heading 2.25rem/700. |
-| Data | JetBrains Mono (`--font-mono`) | `Fig. N` chips, the `2 of 5` counter, the size readout, formulas (0.92em). |
+| Data | Atkinson Hyperlegible Mono (`--font-mono`) | `Fig. N` chips, the `2 of 5` counter, the size readout, formulas (0.92em). |
 
-All four load from Google Fonts in `index.html`. Transcript line-height is 1.75em; the rules use the same value and sit just under each baseline. Lines are capped at 60ch.
+All four are variable fonts loaded from Google Fonts in `index.html`, so weights in between (450, 620) are available.
+
+- **Headings:** tracked tight (−0.015em to −0.025em), and set large against 14–16px UI text so the hierarchy is clear.
+- **Figure number:** the `Fig. N` chip sits on the title's own line, like a caption, not as a label stacked above it.
+- **Transcript:** line-height is 1.75em. The rules use the same value and sit just under each baseline. Lines are capped at 60ch.
+
+**Why not the spec's Inter, Fraunces and JetBrains Mono:**
+- Inter and Fraunces are the default faces of AI site builders, and the team chose to avoid that look.
+- Newsreader keeps the warm, literary serif the handout needs.
+- Atkinson Hyperlegible was drawn by the Braille Institute for low-vision readers, who are half of this app's users.
 
 ## Layout
 

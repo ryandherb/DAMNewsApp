@@ -116,10 +116,12 @@
   --color-chalk-yellow: var(--chalk-yellow);
   --color-wood: var(--wood);
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
+  /* Atkinson Hyperlegible: built for low-vision readers, and not a template default. */
+  --font-sans: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  /* Newsreader: a warm text serif with optical sizes, for the title, cards and transcript. */
+  --font-serif: "Newsreader", Georgia, serif;
   --font-hand: "Caveat", "Segoe Print", cursive;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -139,6 +141,7 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
   }
 

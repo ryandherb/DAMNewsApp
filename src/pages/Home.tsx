@@ -52,7 +52,7 @@ function Brand({ children }: { children?: ReactNode }) {
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
         <Mic className="size-4" aria-hidden="true" />
       </span>
-      <h1 className="m-0 truncate font-serif text-lg font-semibold tracking-tight max-sm:sr-only">
+      <h1 className="m-0 truncate font-serif text-xl font-[620] tracking-[-0.02em] max-sm:sr-only">
         Lecture Transcription
       </h1>
       {children}
@@ -277,7 +277,7 @@ export function Home() {
           </CardHeader>
           <div
             ref={transcriptRef}
-            className="paper-lines min-h-0 flex-1 overflow-y-auto px-6 pt-[0.6em] pb-[1.75em] font-serif focus-visible:outline-offset-[-3px]"
+            className="paper-lines min-h-0 flex-1 overflow-y-auto px-6 pt-[0.6em] pb-[1.75em] font-serif font-[450] focus-visible:outline-offset-[-3px]"
             style={{ fontSize: `${textSize}%` }}
             aria-label="Transcript"
             role="region"

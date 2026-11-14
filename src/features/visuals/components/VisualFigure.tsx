@@ -147,11 +147,12 @@ export function VisualFigure({ visual, number }: VisualFigureProps) {
   return (
     <figure className="rise m-0 flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
       {/* Caption first: the title and text description lead, the drawing supports them. */}
-      <figcaption className="flex flex-col items-start gap-2">
-        <span className="rounded-md border border-dashed border-white/35 px-1.5 py-0.5 font-mono text-xs font-medium text-chalk-dim">
-          Fig. {number}
-        </span>
+      <figcaption className="flex flex-col items-start gap-2.5">
+        {/* The figure number sits on the title's line, like a caption, not as a label above it. */}
         <strong className="font-hand text-[clamp(1.9rem,7vw,2.4rem)] leading-none font-bold tracking-[0.01em] text-chalk">
+          <span className="mr-2.5 inline-block translate-y-[-0.3em] rounded-md border border-dashed border-white/35 px-1.5 py-0.5 align-middle font-mono text-xs font-medium tracking-normal text-chalk-dim">
+            Fig. {number}
+          </span>
           <span className="text-chalk-yellow">{kindLabel(visual.kind)}: </span>
           {visual.title}
         </strong>
