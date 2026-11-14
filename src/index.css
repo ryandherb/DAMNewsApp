@@ -1,7 +1,7 @@
 /*
   Lecture Hall: the screen is a lecture hall. A chalkboard in a wooden frame holds
   the visuals, index cards hold history and pins, and the transcript is a lined
-  paper handout, all on a cream desk. Textures stay faint and never carry meaning.
+  paper handout, on a desk the pale green of a classroom wall. Textures stay faint and never carry meaning.
   Every body-text pairing meets 7:1 (AAA). Green (light) or chalk yellow (dark)
   marks the primary action only; brick red means "live". Light is the default for
   everyone; dark is opt-in via <html data-theme="dark"> and ignores the OS setting.
@@ -16,23 +16,25 @@
   color-scheme: light;
   --radius: 0.75rem;
 
-  --background: oklch(0.955 0.018 85);
+  /* The desk is the pale green of an old classroom wall, not cream: it echoes the
+     board and keeps the warm paper cards distinct from the page. */
+  --background: oklch(0.93 0.014 170);
   --foreground: oklch(0.24 0.02 60);
-  --card: oklch(0.985 0.012 88);
+  --card: oklch(0.988 0.006 95);
   --card-foreground: oklch(0.24 0.02 60);
   --primary: oklch(0.36 0.07 160);
   --primary-foreground: oklch(0.97 0.015 90);
-  --secondary: oklch(0.92 0.025 85);
+  --secondary: oklch(0.91 0.016 170);
   --secondary-foreground: oklch(0.28 0.03 60);
-  --muted: oklch(0.93 0.02 85);
+  --muted: oklch(0.92 0.014 170);
   /* Spec value 0.47 is 6.6:1 on cards; 0.40 holds 7:1 on cards and the accent fill. */
   --muted-foreground: oklch(0.4 0.03 60);
-  --accent: oklch(0.91 0.03 85);
+  --accent: oklch(0.91 0.022 170);
   --accent-foreground: oklch(0.24 0.02 60);
   --destructive: oklch(0.52 0.17 32);
-  --border: oklch(0.86 0.025 80);
+  --border: oklch(0.85 0.016 170);
   /* Form field edges: 3.5:1 on cards, so a field's outline is visible (WCAG 1.4.11). */
-  --input: oklch(0.62 0.03 70);
+  --input: oklch(0.6 0.02 170);
   --ring: oklch(0.5 0.09 160);
   --live: oklch(0.55 0.18 32);
   /* Text on the "Listening" pill: a darker brick so the word itself reads at 7:1. */
@@ -207,13 +209,9 @@
   /* Lined paper: rules sized in em so text stays on its line at every text size. */
   .paper-lines {
     line-height: 1.75em;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(1.75em - 1px),
-      var(--rule-line) calc(1.75em - 1px),
-      var(--rule-line) 1.75em
-    );
+    /* One rule per tile, tiled at the line height. */
+    background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--rule-line) 0);
+    background-size: 100% 1.75em;
     background-attachment: local;
     /* Shift the rules down past the 0.6em top padding so each one sits just under
        a line's baseline (descenders cross it, as on real lined paper). */

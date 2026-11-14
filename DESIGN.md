@@ -8,7 +8,7 @@ The look is **Lecture Hall**: the screen is a lecture hall, and three objects sh
 | Index cards | History and Pinned (middle column) | Small cream cards for moving between figures. |
 | Lined paper handout | Transcript (right) | What the student reads. Warm paper, faint blue rules, serif text. |
 
-Around them is a cream desk with faint paper grain. Dark mode is the same hall with the lights dimmed.
+Around them is a desk the pale green of an old classroom wall, with faint grain. (The spec had a cream desk; cream/beige pages are a common AI-builder default, so the desk echoes the board instead and the warm paper stays on the cards.) Dark mode is the same hall with the lights dimmed.
 
 Where things live:
 - Tokens: `src/index.css`.
@@ -36,18 +36,18 @@ Where things live:
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--background` | `0.955 0.018 85` | `0.18 0.015 165` | Desk / page |
+| `--background` | `0.93 0.014 170` | `0.18 0.015 165` | Desk / page |
 | `--foreground` | `0.24 0.02 60` | `0.93 0.015 90` | Body text |
-| `--card` | `0.985 0.012 88` | `0.22 0.018 165` | Cards, transcript paper, top bar |
+| `--card` | `0.988 0.006 95` | `0.22 0.018 165` | Cards, transcript paper, top bar |
 | `--primary` | `0.36 0.07 160` | `0.86 0.1 95` | Primary button, logo badge |
 | `--primary-foreground` | `0.97 0.015 90` | `0.2 0.02 165` | Text on primary |
-| `--secondary` | `0.92 0.025 85` | `0.27 0.02 165` | Secondary buttons |
-| `--muted` | `0.93 0.02 85` | `0.27 0.02 165` | Quiet fills |
+| `--secondary` | `0.91 0.016 170` | `0.27 0.02 165` | Secondary buttons |
+| `--muted` | `0.92 0.014 170` | `0.27 0.02 165` | Quiet fills |
 | `--muted-foreground` | `0.40 0.03 60` | `0.79 0.02 100` | Secondary text, earlier transcript lines |
-| `--accent` | `0.91 0.03 85` | `0.29 0.025 165` | Hover, pressed toggles, current history item |
+| `--accent` | `0.91 0.022 170` | `0.29 0.025 165` | Hover, pressed toggles, current history item |
 | `--destructive` | `0.52 0.17 32` | same | Stop listening, error edges and icons |
-| `--border` | `0.86 0.025 80` | white 11% | Card and divider lines |
-| `--input` | `0.62 0.03 70` | `0.55 0.02 120` | Form field edges |
+| `--border` | `0.85 0.016 170` | white 11% | Card and divider lines |
+| `--input` | `0.6 0.02 170` | `0.55 0.02 120` | Form field edges |
 | `--ring` | `0.5 0.09 160` | `0.8 0.1 95` | Focus ring |
 | `--live` | `0.55 0.18 32` | `0.7 0.16 32` | Live dot and pill tint |
 | `--live-foreground` | `0.42 0.16 32` | `0.8 0.12 32` | The word "Listening" |
@@ -74,15 +74,15 @@ The spec says its own text pairings must hold 7:1, and a few of its values didn'
 | Role | Face (token) | Where |
 |---|---|---|
 | UI | Atkinson Hyperlegible Next (`--font-sans`) | Buttons, history items, descriptions, status. 0.875rem/500; status 0.75rem. |
-| Editorial | Newsreader (`--font-serif`) | App title 1.25rem/620, card titles 1.0625rem/620, sign-in heading 2.25rem/600, transcript body (1rem × text size, weight 450). |
+| Editorial | Newsreader (`--font-serif`) | App title 1.5625rem/620, card titles 1.25rem/620, sign-in heading 2.25rem/600, transcript body (1rem × text size, weight 450). |
 | Chalk handwriting | Caveat (`--font-hand`) | Figure titles 2.4rem/700 (1.9rem on phones); empty-board heading 2.25rem/700. |
 | Data | Atkinson Hyperlegible Mono (`--font-mono`) | `Fig. N` chips, the `2 of 5` counter, the size readout, formulas (0.92em). |
 
 All four are variable fonts loaded from Google Fonts in `index.html`, so weights in between (450, 620) are available.
 
-- **Headings:** tracked tight (−0.015em to −0.025em), and set large against 14–16px UI text so the hierarchy is clear.
+- **Headings:** tracked tight (−0.015em to −0.025em). Each heading level is at least 1.25× the one below: 16px body, 20px card titles, 25px app title.
 - **Figure number:** the `Fig. N` chip sits on the title's own line, like a caption, not as a label stacked above it.
-- **Transcript:** line-height is 1.75em. The rules use the same value and sit just under each baseline. Lines are capped at 60ch.
+- **Transcript:** line-height is 1.75em. The rules are one 1px line per 1.75em background tile, and sit just under each baseline. Lines are capped at 60ch.
 
 **Why not the spec's Inter, Fraunces and JetBrains Mono:**
 - Inter and Fraunces are the default faces of AI site builders, and the team chose to avoid that look.
