@@ -16,15 +16,15 @@ const IGNORED_ERRORS = new Set(["no-speech", "aborted"]);
 
 const ERROR_MESSAGES: Record<string, string> = {
   "not-allowed":
-    "Microphone access was denied. Allow the microphone in your browser settings, then press Start again.",
+    "Microphone access was denied. Allow the microphone in your browser settings, then choose Try again.",
   "service-not-allowed":
-    "Speech recognition is blocked in this browser. Check your browser settings, then press Start again.",
+    "Speech recognition is blocked in this browser. Check your browser settings, then choose Try again.",
   "audio-capture":
-    "No microphone was found. Connect a microphone, then press Start again.",
+    "No microphone was found. Connect a microphone, then choose Try again.",
   network:
-    "Speech recognition needs an internet connection. Check your connection, then press Start again.",
+    "Speech recognition needs an internet connection. Check your connection, then choose Try again.",
 };
-const GENERIC_ERROR = "Speech recognition stopped unexpectedly. Press Start to try again.";
+const GENERIC_ERROR = "Speech recognition stopped unexpectedly. Choose Try again to restart it.";
 
 function getRecognitionConstructor() {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;

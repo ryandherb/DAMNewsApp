@@ -255,6 +255,18 @@ describe("errors", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("offers Try again, which restarts listening", () => {
+    renderApp();
+    fireEvent.click(startButton());
+    latest().fail("not-allowed");
+    latest().end();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Listening");
+    expect(FakeRecognition.instances).toHaveLength(2);
+  });
+
   it("reports a failure to start", () => {
     FakeRecognition.failOnStart = true;
     renderApp();

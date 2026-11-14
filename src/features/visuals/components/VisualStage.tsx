@@ -1,5 +1,16 @@
-import type { Dispatch } from "react";
-import { Icon } from "../../../components/Icon";
+import { useEffect, useRef, type Dispatch, type ReactNode } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsDown,
+  Download,
+  Pin,
+  PinOff,
+  Sparkles,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { VisualFigure, kindLabel } from "./VisualFigure";
 import { sampleVisuals } from "../sampleVisuals";
 import {
@@ -12,14 +23,46 @@ import {
   type VisualsState,
 } from "../visualsState";
 
-function saveVisual(visual: PrototypeVisual) {
-  const text = `${kindLabel(visual.kind)}: ${visual.title}\n${visual.description}\n`;
+function fileName(visual: PrototypeVisual, number: number) {
+  const slug = visual.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `fig-${number}-${slug || visual.kind}.txt`;
+}
+
+function saveVisual(visual: PrototypeVisual, number: number) {
+  const text = `Fig. ${number}. ${kindLabel(visual.kind)}: ${visual.title}\n${visual.description}\n`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${visual.id}.txt`;
+  link.download = fileName(visual, number);
   link.click();
   URL.revokeObjectURL(url);
+}
+
+// Buttons drawn on the board: no fill, dim chalk, yellow chalk when pressed.
+const boardButton =
+  "bg-transparent shadow-none text-chalk-dim hover:bg-white/8 hover:text-chalk aria-pressed:bg-white/10 aria-pressed:text-chalk-yellow";
+
+/** Visible label that becomes screen-reader-only on phones, where the toolbar goes icon-only. */
+function Label({ children }: { children: ReactNode }) {
+  return <span className="max-sm:sr-only">{children}</span>;
+}
+
+function Chalkboard({ children }: { children: ReactNode }) {
+  return (
+    <div className="chalkboard relative flex min-h-[20rem] min-w-0 flex-col">
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <filter id="chalk-rough">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+        </filter>
+      </svg>
+      {children}
+      <span className="chalk-ledge" aria-hidden="true" />
+    </div>
+  );
 }
 
 interface Props {
@@ -31,144 +74,194 @@ export function VisualStage({ state, dispatch }: Props) {
   const current = selectCurrent(state);
   const history = selectHistory(state);
   const pinned = selectPinned(state);
-  const index = current ? history.findIndex((v) => v.id === current.id) : -1;
-  const isPinned = current ? state.pinned.includes(current.id) : false;
+  const sectionRef = useRef<HTMLElement>(null);
+  const currentId = current?.id;
+
+  // Below xl the cards sit under the board in one scrolling column. Choosing a
+  // figure from them brings the board back into view so the change is seen.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || el.scrollTop === 0) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    el.scrollTo?.({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }, [currentId]);
+
+  if (!current) {
+    return (
+      <section aria-label="Visuals" className="grid min-h-0">
+        <Chalkboard>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+            <Sparkles className="size-7 text-chalk-yellow" aria-hidden="true" />
+            <h2 className="font-hand text-[2.25rem] leading-none font-bold">No visuals yet</h2>
+            <p className="max-w-sm text-sm leading-relaxed text-chalk-dim">
+              Visuals mentioned in the lecture will appear here as they are recognized: graphs,
+              equations, timelines and more.
+            </p>
+            {/* Prototype aid: removed once the extraction pipeline feeds this state. */}
+            <Button
+              variant="outline"
+              className="mt-2 border-white/25 bg-transparent text-chalk shadow-none hover:bg-white/10 hover:text-chalk"
+              onClick={() => sampleVisuals.forEach((visual) => dispatch({ type: "upsert", visual }))}
+            >
+              Load sample visuals
+            </Button>
+          </div>
+        </Chalkboard>
+      </section>
+    );
+  }
+
+  const index = history.findIndex((v) => v.id === current.id);
+  const number = index + 1;
+  const isPinned = state.pinned.includes(current.id);
+  const following = isFollowingLatest(state);
 
   return (
-    <section className="stage-wrap" aria-label="Visuals">
-      {current ? (
-        <div className="stage">
-          <div className="stage-main">
-            <div
-              className="stage-toolbar"
-              role="group"
-              aria-label="Visual controls"
+    <section
+      ref={sectionRef}
+      aria-label="Visuals"
+      className="grid min-h-0 grid-rows-[minmax(20rem,1fr)_auto] gap-4 overflow-y-auto pb-3 xl:grid-cols-[1fr_16rem] xl:grid-rows-1 xl:overflow-visible xl:pb-0"
+    >
+      <Chalkboard>
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2"
+          role="group"
+          aria-label="Visual controls"
+        >
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={boardButton}
+              disabled={index <= 0}
+              onClick={() => dispatch({ type: "step", delta: -1 })}
             >
-              <button
-                type="button"
-                disabled={index <= 0}
-                onClick={() => dispatch({ type: "step", delta: -1 })}
+              <ChevronLeft aria-hidden="true" />
+              <Label>Previous</Label>
+            </Button>
+            <p role="status" className="m-0 px-1 font-mono text-xs font-medium text-chalk-dim">
+              {number} of {history.length}
+              {following && " (live)"}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={boardButton}
+              disabled={index >= history.length - 1}
+              onClick={() => dispatch({ type: "step", delta: 1 })}
+            >
+              <Label>Next</Label>
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+          <div className="flex items-center gap-1">
+            {!following && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className={boardButton}
+                onClick={() => dispatch({ type: "follow-latest" })}
               >
-                <Icon name="prev" />
-                <span className="btn-label">Previous</span>
-              </button>
-              <button
-                type="button"
-                disabled={index < 0 || index >= history.length - 1}
-                onClick={() => dispatch({ type: "step", delta: 1 })}
-              >
-                <span className="btn-label">Next</span>
-                <Icon name="next" />
-              </button>
-              <p className="stage-position" role="status">
-                {index + 1} of {history.length}
-                {isFollowingLatest(state) && (
-                  <span className="btn-label"> (live)</span>
-                )}
+                <ChevronsDown aria-hidden="true" />
+                <Label>Jump to latest</Label>
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className={boardButton}
+              aria-pressed={isPinned}
+              onClick={() => dispatch({ type: "toggle-pin", id: current.id })}
+            >
+              {isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
+              <Label>{isPinned ? "Unpin" : "Pin"}</Label>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={boardButton}
+              onClick={() => saveVisual(current, number)}
+            >
+              <Download aria-hidden="true" />
+              <Label>Save</Label>
+            </Button>
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto rounded-b-[0.3rem]">
+          {/* key replays the arrival motion when the shown visual changes */}
+          <VisualFigure key={current.id} visual={current} number={number} />
+        </div>
+      </Chalkboard>
+
+      <div className="flex min-w-0 flex-col gap-4 sm:grid sm:grid-cols-2 xl:flex xl:min-h-0 xl:overflow-y-auto">
+        <Card>
+          <CardHeader className="py-2.5">
+            <CardTitle>History</CardTitle>
+          </CardHeader>
+          <nav aria-label="Visual history">
+            <ol className="m-0 flex list-none flex-col gap-0.5 p-1.5">
+              {history.map((visual, i) => {
+                const isCurrent = visual.id === current.id;
+                return (
+                  <li key={visual.id}>
+                    <button
+                      type="button"
+                      aria-current={isCurrent ? "true" : undefined}
+                      onClick={() => dispatch({ type: "select", id: visual.id })}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent",
+                        isCurrent && "bg-accent font-semibold",
+                      )}
+                    >
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                        Fig.&nbsp;{i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {kindLabel(visual.kind)}: {visual.title}
+                      </span>
+                      {/* A shape cue for the current item, not just the fill. */}
+                      {isCurrent && (
+                        <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </Card>
+
+        <Card>
+          <CardHeader className="py-2.5">
+            <CardTitle>Pinned</CardTitle>
+          </CardHeader>
+          <nav aria-label="Pinned visuals">
+            {pinned.length === 0 ? (
+              <p className="m-0 px-4 py-3 text-sm text-muted-foreground">
+                Nothing pinned yet. Pin a visual to keep it here.
               </p>
-              {!isFollowingLatest(state) && (
-                <button
-                  type="button"
-                  onClick={() => dispatch({ type: "follow-latest" })}
-                >
-                  <Icon name="latest" />
-                  <span className="btn-label">Jump to latest</span>
-                </button>
-              )}
-              <button
-                type="button"
-                aria-pressed={isPinned}
-                onClick={() => dispatch({ type: "toggle-pin", id: current.id })}
-              >
-                <Icon name="pin" />
-                <span className="btn-label">{isPinned ? "Unpin" : "Pin"}</span>
-              </button>
-              <button type="button" onClick={() => saveVisual(current)}>
-                <Icon name="save" />
-                <span className="btn-label">Save</span>
-              </button>
-            </div>
-
-            {/* key replays the arrival motion when the shown visual changes */}
-            <VisualFigure
-              key={current.id}
-              visual={current}
-              number={index + 1}
-            />
-          </div>
-
-          <div className="stage-side">
-            <nav aria-label="Visual history">
-              <h2>History</h2>
-              <ol>
-                {history.map((visual, i) => {
-                  const isCurrent = visual.id === current.id;
-                  return (
-                    <li key={visual.id}>
-                      <button
-                        type="button"
-                        aria-current={isCurrent ? "true" : undefined}
-                        onClick={() =>
-                          dispatch({ type: "select", id: visual.id })
-                        }
-                      >
-                        <span className="icon-slot">
-                          {isCurrent && <Icon name="current" />}
-                        </span>
-                        <span className="fig-ref">Fig. {i + 1}</span>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-1.5">
+                {pinned.map((visual) => (
+                  <li key={visual.id}>
+                    <button
+                      type="button"
+                      onClick={() => dispatch({ type: "select", id: visual.id })}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+                    >
+                      <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">
                         {kindLabel(visual.kind)}: {visual.title}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-            <nav aria-label="Pinned visuals">
-              <h2>Pinned</h2>
-              {pinned.length === 0 ? (
-                <p className="placeholder">
-                  Nothing pinned yet. Pin a visual to keep it here.
-                </p>
-              ) : (
-                <ul>
-                  {pinned.map((visual) => (
-                    <li key={visual.id}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          dispatch({ type: "select", id: visual.id })
-                        }
-                      >
-                        <Icon name="pin" />
-                        {kindLabel(visual.kind)}: {visual.title}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </nav>
-          </div>
-        </div>
-      ) : (
-        <div className="stage-empty">
-          <h2>No visuals yet</h2>
-          <p>
-            Visuals mentioned in the lecture will appear here as they are
-            recognized: graphs, equations, timelines and more.
-          </p>
-          {/* Prototype aid: removed once the extraction pipeline feeds this state. */}
-          <button
-            type="button"
-            onClick={() =>
-              sampleVisuals.forEach((visual) =>
-                dispatch({ type: "upsert", visual }),
-              )
-            }
-          >
-            Load sample visuals
-          </button>
-        </div>
-      )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </nav>
+        </Card>
+      </div>
     </section>
   );
 }

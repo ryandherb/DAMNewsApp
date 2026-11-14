@@ -9,6 +9,25 @@ export type VisualKind =
   | "conceptMap"
   | "termCard";
 
+/**
+ * Data for a line-art drawing on the board. A visual without one shows its caption
+ * only: the board never draws a generic placeholder that could contradict the text.
+ */
+export type Sketch =
+  | {
+      type: "function";
+      /** Visible axis ranges, in the graph's own units. */
+      x: [number, number];
+      y: [number, number];
+      /** Points along the curve, already sampled. */
+      points: [number, number][];
+      xTicks: number[];
+      /** Labelled points, e.g. the vertex. */
+      marks: { x: number; y: number; label: string }[];
+    }
+  | { type: "timeline"; events: { when: string; what: string }[] }
+  | { type: "steps"; steps: string[] };
+
 export interface PrototypeVisual {
   id: string;
   kind: VisualKind;
@@ -17,6 +36,7 @@ export interface PrototypeVisual {
   confidence: number;
   /** Equation source, rendered by KatexEquation. */
   latex?: string;
+  sketch?: Sketch;
 }
 
 export interface VisualsState {

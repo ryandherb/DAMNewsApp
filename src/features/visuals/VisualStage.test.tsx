@@ -39,4 +39,17 @@ describe("VisualStage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jump to latest" }));
     expect(screen.getByRole("figure").textContent).toMatch(/Opportunity cost/);
   });
+
+  it("draws a figure only from its own data, never a placeholder", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample visuals" }));
+    // The term card has no sketch data, so it shows its caption alone.
+    expect(screen.getByRole("figure").querySelector("svg")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    const labels = Array.from(screen.getByRole("figure").querySelectorAll("svg text")).map(
+      (t) => t.textContent,
+    );
+    expect(labels).toEqual(["Prophase", "Metaphase", "Anaphase", "Telophase"]);
+  });
 });
