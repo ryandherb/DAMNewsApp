@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { err, ok } from "../src/features/pipeline/result";
-import type { GenerationAgent } from "../src/features/pipeline/generation";
+import type { GenerationAgent, GenerationInput } from "../src/features/pipeline/generation";
+import type { InformationAgent } from "../src/features/pipeline/information/types";
 import type { ServerEvent } from "../src/features/protocol";
 import { createPipelineSession } from "./pipelineSession";
 import { ECON_LINES, econSegments, offlineDeps } from "./testSupport";
@@ -109,6 +110,91 @@ describe("createPipelineSession", () => {
     session.close();
     expect(calls).toBe(2);
     expect(events.filter((e) => e.type === "visual.upsert")).toEqual([]);
+  });
+
+  it("hands the current content to the Generation Agent when updating a visual", async () => {
+    // Information says create first, then update whatever is on screen.
+    const information: InformationAgent = {
+      async classify(ctx) {
+        const onScreen = ctx.currentVisuals[0];
+        return ok({
+          subject: "history",
+          templateId: "history.timeline",
+          mode: "dynamic",
+          target: onScreen ? { action: "update", visualId: onScreen.id } : { action: "create" },
+          title: "World War I",
+          confidence: 0.9,
+          sourceSpan: { startMs: 0, endMs: 1 },
+          source: "heuristic",
+        });
+      },
+    };
+    const inputs: GenerationInput[] = [];
+    const events1914 = [{ label: "War begins", dateLabel: "1914", sortKey: 1914.5 }];
+    const generation: GenerationAgent = {
+      label: "fake",
+      async generate(input) {
+        inputs.push(input);
+        const prior = input.existing?.templateId === "history.timeline" ? input.existing.payload.events : [];
+        const events = prior.length === 0 ? events1914 : [...prior, { label: "Armistice", dateLabel: "1918", sortKey: 1918.9 }];
+        return ok({ payload: { events }, generator: "model" });
+      },
+    };
+    const { deps } = offlineDeps({ information, generation });
+    const session = createPipelineSession("s1", deps, { newVisualId });
+    const { events, send } = collector();
+    session.attach(send, undefined, false);
+    for (const segment of econSegments("a")) session.addSegment(segment);
+    await session.idle();
+    for (const segment of econSegments("b").map((s) => ({ ...s, startMs: s.startMs + 60_000, endMs: s.endMs + 60_000 }))) {
+      session.addSegment(segment);
+    }
+    await session.idle();
+    session.close();
+
+    expect(inputs.length).toBeGreaterThanOrEqual(2);
+    expect(inputs[0]?.existing).toBeUndefined();
+    expect(inputs[1]?.existing).toEqual({ templateId: "history.timeline", payload: { events: events1914 } });
+    const upserts = events.flatMap((e) => (e.type === "visual.upsert" ? [e.visual] : []));
+    expect(new Set(upserts.map((v) => v.id)).size).toBe(1);
+    const last = upserts[upserts.length - 1];
+    expect(last?.filled.templateId === "history.timeline" && last.filled.payload.events.map((e) => e.dateLabel)).toEqual(["1914", "1918"]);
+  });
+
+  it("drops hostile generation output (bad LaTeX, then oversized) without sending anything", async () => {
+    let calls = 0;
+    const information: InformationAgent = {
+      async classify() {
+        return ok({
+          subject: "math",
+          templateId: "math.formula",
+          mode: "static",
+          target: { action: "create" },
+          title: "Formula",
+          confidence: 0.9,
+          sourceSpan: { startMs: 0, endMs: 1 },
+          source: "heuristic",
+        });
+      },
+    };
+    const generation: GenerationAgent = {
+      label: "hostile",
+      async generate() {
+        calls += 1;
+        const payload = calls === 1 ? { latex: "\\href{javascript:alert(1)}{x}" } : { latex: "x".repeat(10_000) };
+        return ok({ payload, generator: "model" });
+      },
+    };
+    const { deps, lines } = offlineDeps({ information, generation });
+    const session = createPipelineSession("s1", deps);
+    const { events, send } = collector();
+    session.attach(send, undefined, false);
+    for (const segment of econSegments()) session.addSegment(segment);
+    await session.idle();
+    session.close();
+    expect(calls).toBe(2);
+    expect(events.filter((e) => e.type === "visual.upsert")).toEqual([]);
+    expect(lines.join("\n")).not.toContain("javascript:");
   });
 
   it("aborts in-flight model calls when closed", async () => {
