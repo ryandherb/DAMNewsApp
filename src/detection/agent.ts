@@ -5,6 +5,8 @@
 import { classifierOutputSchema, type Classifier, type ClassifierInput, type ClassifierOutput, type Result, type SignalRef } from "./classifier";
 import {
   detectionSignalSchema,
+  MAX_KEYWORD_LENGTH,
+  MAX_KEYWORDS,
   transcriptChunkSchema,
   type DetectionSignal,
   type TranscriptChunk,
@@ -72,9 +74,6 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_PRIOR_SIGNALS = 3;
 /** ...that ended within this much lecture time of the current window. */
 const PRIOR_SIGNAL_WINDOW_MS = 60_000;
-const MAX_KEYWORDS = 6;
-// Long enough for a whole spoken formula ("x equals negative b plus or minus ... over two a").
-const MAX_KEYWORD_LENGTH = 200;
 
 // Verbs that signal the lecturer is modifying something already shown. During cooldown, only a
 // chunk with one of these (and a prior signal to modify) is worth a classifier call, because a
@@ -83,7 +82,8 @@ const DYNAMIC_CUE = /\bwhat happens (if|when)\b|\b(shift\w*|move[sd]?|moving|add
 
 // A chunk that stops mid-expression ("x squared plus y squared equals"): the rest is usually the
 // next chunk ("seven"). Classifying now would describe half an equation, so hold for one chunk.
-const DANGLING_END = /\b(equals?|equal to|is|gives(?: us)?|plus|minus|times|over|divided by|to the(?: power(?: of)?)?|raised to)\s*[,.]?\s*$/i;
+// A bare "is" after a pronoun ("that's all it is", "here it is") ends the sentence, so it is excluded.
+const DANGLING_END = /\b(equals?|equal to|(?<!\b(?:it|that|this|what|there) )is|gives(?: us)?|plus|minus|times|over|divided by|to the(?: power(?: of)?)?|raised to)\s*[,.]?\s*$/i;
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 

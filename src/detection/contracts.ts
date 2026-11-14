@@ -35,8 +35,9 @@ export type VisualType = z.infer<typeof visualTypeSchema>;
 export const modeHintSchema = z.enum(["static", "dynamic"]);
 export type ModeHint = z.infer<typeof modeHintSchema>;
 
-const MAX_KEYWORDS = 6;
-const MAX_KEYWORD_LENGTH = 100;
+export const MAX_KEYWORDS = 6;
+// Long enough for a whole spoken formula ("x equals negative b plus or minus ... over two a").
+export const MAX_KEYWORD_LENGTH = 200;
 
 export const detectionSignalSchema = z
   .object({

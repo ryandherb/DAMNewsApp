@@ -148,6 +148,26 @@ describe("createDetectionAgent", () => {
     expect(inputs).toHaveLength(1);
   });
 
+  it("does not hold a sentence that ends in a pronoun plus 'is'", async () => {
+    const formula: ClassifierOutput = { ...graph, subject: "econ", visualType: "formula", keywords: [] };
+    const { agent, inputs, signals } = setup(ok(formula));
+    await agent.push(chunk("profit's basically revenue minus cost, that's all it is", 0));
+    expect(inputs).toHaveLength(1);
+    expect(signals).toHaveLength(1);
+  });
+
+  it("emits a signal whose keyword is a whole formula longer than 100 characters", async () => {
+    const text =
+      "the quadratic formula says x equals negative b plus or minus the square root of b squared minus four a c, all over two a, remember it";
+    const expression = text.slice(text.indexOf("x equals"));
+    expect(expression.length).toBeGreaterThan(100);
+    const formula: ClassifierOutput = { ...graph, subject: "math", visualType: "formula", keywords: [expression] };
+    const { agent, signals } = setup(ok(formula));
+    await agent.push(chunk(text, 0));
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.keywords).toEqual([expression]);
+  });
+
   it("caps keywords at 6", async () => {
     const words = ["demand", "supply", "curve", "shifts", "marginal", "surplus", "shortage"];
     const { agent, signals } = setup(ok({ ...graph, keywords: words }));
