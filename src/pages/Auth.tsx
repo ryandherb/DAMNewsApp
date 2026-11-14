@@ -14,14 +14,12 @@ type Mode = "sign-in" | "sign-up";
 const copy = {
     "sign-in": {
         title: "Back to class",
-        subtitle: "Sign in to pick up your lectures, visuals and notes.",
         submit: "Sign in",
         switchPrompt: "New here?",
         switchAction: "Create an account",
     },
     "sign-up": {
         title: "Find your seat",
-        subtitle: "Create an account to save the visuals and notes from every lecture.",
         submit: "Create account",
         switchPrompt: "Already have an account?",
         switchAction: "Sign in",
@@ -42,32 +40,23 @@ export default function Auth() {
                 className="w-full max-w-md overflow-hidden rounded-xl border bg-card shadow-paper"
                 aria-labelledby="auth-title"
             >
-                {/* A strip of chalkboard: what the app does, in the professor's hand. */}
-                <div className="chalkboard rounded-none border-x-0 border-t-0 px-6 pt-5 pb-6">
-                    <p className="m-0 flex items-center gap-2.5 font-serif text-xl font-[620] tracking-[-0.02em] text-chalk">
+                {/* A strip of chalkboard carrying the app's name. */}
+                <div className="chalkboard rounded-none border-x-0 border-t-0 px-6 py-5">
+                    <p className="m-0 flex items-center gap-2.5 text-xl font-bold tracking-[-0.02em] text-chalk">
                         <span className="grid size-8 place-items-center rounded-full bg-chalk text-slate">
                             <Mic className="size-4" aria-hidden="true" />
                         </span>
                         Lecture Transcription
                     </p>
-                    <p className="mt-3 mb-0 font-hand text-[1.75rem] leading-tight font-bold">
-                        Live captions, plus the{" "}
-                        <span className="text-chalk-yellow">graphs</span>,{" "}
-                        <span className="text-chalk-yellow">equations</span> and timelines from every
-                        lecture.
-                    </p>
                 </div>
 
                 <div className="flex flex-col gap-6 px-6 pt-7 pb-6">
-                    <header>
-                        <h1 id="auth-title" className="m-0 font-serif text-[2.25rem] leading-[1.05] font-[600] tracking-[-0.025em]">
-                            {text.title}
-                        </h1>
-                        <p className="mt-1.5 mb-0 text-sm text-muted-foreground">{text.subtitle}</p>
-                    </header>
+                    <h1 id="auth-title" className="m-0 text-[2.25rem] leading-[1.05] font-bold tracking-[-0.025em]">
+                        {text.title}
+                    </h1>
 
                     {/* key resets fields and errors when switching modes */}
-                    <AuthForm key={mode} mode={mode} onSuccess={() => navigate("/home")} />
+                    <AuthForm key={mode} mode={mode} onSuccess={() => navigate("/dashboard")} />
 
                     <p className="m-0 border-t pt-4 text-sm text-muted-foreground">
                         {text.switchPrompt}{" "}

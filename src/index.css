@@ -2,15 +2,12 @@
   Lecture Hall: the screen is a lecture hall. A chalkboard in a wooden frame holds
   the visuals, index cards hold history and pins, and the transcript is a lined
   paper handout, on a desk the pale green of a classroom wall. Textures stay faint and never carry meaning.
-  Every body-text pairing meets 7:1 (AAA). Green (light) or chalk yellow (dark)
-  marks the primary action only; brick red means "live". Light is the default for
-  everyone; dark is opt-in via <html data-theme="dark"> and ignores the OS setting.
+  Every body-text pairing meets 7:1 (AAA). Green marks the primary action only;
+  brick red means "live". Light only: there is no dark theme.
   Full spec: DESIGN.md.
 */
 @layer theme, base, components, utilities;
 @import "tailwindcss";
-
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   color-scheme: light;
@@ -54,44 +51,22 @@
   --card-rule: oklch(0.55 0.08 230 / 0.45);
   --desk-glow: oklch(1 0 0 / 0.5);
   --paper-shadow: 0 12px 30px -14px oklch(0.3 0.05 60 / 0.35);
-}
 
-/* Lights dimmed. Opt-in only: set by the Dark mode toggle, never by the OS. */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --background: oklch(0.18 0.015 165);
-  --foreground: oklch(0.93 0.015 90);
-  --card: oklch(0.22 0.018 165);
-  --card-foreground: oklch(0.93 0.015 90);
-  --primary: oklch(0.86 0.1 95);
-  --primary-foreground: oklch(0.2 0.02 165);
-  --secondary: oklch(0.27 0.02 165);
-  --secondary-foreground: oklch(0.93 0.015 90);
-  --muted: oklch(0.27 0.02 165);
-  /* Spec value 0.74 is 6.1:1 on the accent fill; 0.79 holds 7:1. */
-  --muted-foreground: oklch(0.79 0.02 100);
-  --accent: oklch(0.29 0.025 165);
-  --accent-foreground: oklch(0.93 0.015 90);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(0.55 0.02 120);
-  --ring: oklch(0.8 0.1 95);
-  --live: oklch(0.7 0.16 32);
-  --live-foreground: oklch(0.8 0.12 32);
-  --term: oklch(0.38 0.07 160);
-  /* Spec value 0.42 puts transcript text at 6.9:1; 0.40 clears 7:1. */
-  --formula: oklch(0.4 0.08 85);
+  /* "Highlight key phrases" when on: saturated yellow with near-black text in both
+     themes. Yellow stays the brightest hue under every common colour-vision
+     deficiency, so it reads as "on" for everyone (12.7:1 text); the darker edge
+     outlines it on the light bar. */
+  --toggle-hl: oklch(0.88 0.18 95);
+  --toggle-hl-foreground: oklch(0.2 0.02 60);
+  --toggle-hl-edge: oklch(0.55 0.12 85);
 
-  --slate: oklch(0.15 0.015 165);
-  --slate-2: oklch(0.19 0.02 165);
-  --chalk-dim: oklch(0.78 0.015 120);
-  --chalk-yellow: oklch(0.88 0.12 95);
-  /* Lifted from the spec's 0.38 so the frame still outlines the board on the dark desk. */
-  --wood: oklch(0.46 0.06 55);
-  --ledge: oklch(0.3 0.04 55);
-  --rule-line: oklch(1 0 0 / 0.06);
-  --card-rule: oklch(0.72 0.06 230 / 0.4);
-  --desk-glow: oklch(1 0 0 / 0.03);
-  --paper-shadow: 0 12px 30px -14px oklch(0 0 0 / 0.6);
+  /* Typefaces and sizes the student can change (features/display sets these). */
+  --font-ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --font-transcript: var(--font-ui);
+  --font-board: "Lexend", ui-sans-serif, system-ui, sans-serif;
+  --board-title-size: 1.85em;
+  --board-scale: 1.25;
+  --board-share: 60%;
 }
 
 @theme inline {
@@ -122,12 +97,15 @@
   --color-chalk-yellow: var(--chalk-yellow);
   --color-wood: var(--wood);
   --color-card-rule: var(--card-rule);
+  --color-toggle-hl: var(--toggle-hl);
+  --color-toggle-hl-foreground: var(--toggle-hl-foreground);
+  --color-toggle-hl-edge: var(--toggle-hl-edge);
 
-  /* Atkinson Hyperlegible: built for low-vision readers, and not a template default. */
-  --font-sans: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
-  /* Newsreader: a warm text serif with optical sizes, for the title, cards and transcript. */
-  --font-serif: "Newsreader", Georgia, serif;
-  --font-hand: "Caveat", "Segoe Print", cursive;
+  /* Defaults are sans-serif (Atkinson Hyperlegible, built for low-vision readers);
+     each region's face is the student's choice. */
+  --font-sans: var(--font-ui);
+  --font-reading: var(--font-transcript);
+  --font-chalk: var(--font-board);
   --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -153,7 +131,7 @@
   }
 
   /* Thick, solid focus ring for every control. Drawn outside the element (offset)
-     so it never vanishes against a same-coloured fill, e.g. the yellow primary in dark. */
+     so it never vanishes against a same-coloured fill. */
   :focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 2px;
@@ -242,7 +220,7 @@
 
   /* Equations grow with the board (container query units), within limits. */
   .katex-board .katex {
-    font-size: clamp(1.9rem, 6cqi, 3.5rem);
+    font-size: calc(clamp(1.9rem, 6cqi, 3.5rem) * var(--board-scale));
   }
 }
 

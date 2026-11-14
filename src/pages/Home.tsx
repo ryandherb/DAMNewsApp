@@ -1,24 +1,27 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ALargeSmall,
+  ChevronLeft,
   ChevronsDown,
   Eraser,
   Highlighter,
   Mic,
-  Moon,
   RotateCcw,
   SlidersHorizontal,
   Square,
-  Sun,
   TriangleAlert,
 } from "lucide-react";
 import { useSpeechRecognition } from "@/features/speech/useSpeechRecognition";
 import { TranscriptText } from "@/features/highlights/components/HighlightedText";
-import { VisualStage } from "@/features/visuals/components/VisualStage";
-import { emptyVisuals, visualsReducer } from "@/features/visuals/visualsState";
-import { useTheme } from "@/features/theme/useTheme";
-import { Button } from "@/components/ui/button";
+import { ClassVisualStage } from "@/features/visuals/components/ClassVisualStage";
+import { useDisplaySettings } from "@/features/display/useDisplaySettings";
+import { DisplayPanel } from "@/features/display/components/DisplayPanel";
+import { BoardSplitter } from "@/features/display/components/BoardSplitter";
+import { useClasses } from "@/features/classes/useClasses";
+import { SUBJECTS } from "@/features/classes/classes";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Popover } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
@@ -48,15 +51,23 @@ function loadHighlights() {
   }
 }
 
-function Brand({ children }: { children?: ReactNode }) {
+/** Back to the dashboard, then the class this lecture belongs to. */
+function Brand({ title, meta, children }: { title: string; meta?: string; children?: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
-        <Mic className="size-4" aria-hidden="true" />
-      </span>
-      <h1 className="m-0 truncate font-serif text-[1.5625rem] leading-none font-[620] tracking-[-0.025em] max-sm:sr-only">
-        Lecture Transcription
-      </h1>
+      <Link
+        to="/dashboard"
+        className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2 shrink-0" })}
+      >
+        <ChevronLeft aria-hidden="true" />
+        <span className="max-sm:sr-only">Classes</span>
+      </Link>
+      <div className="flex min-w-0 flex-col">
+        <h1 className="m-0 truncate text-[1.5625rem] leading-none font-bold tracking-[-0.025em]">
+          {title}
+        </h1>
+        {meta && <p className="m-0 mt-1 truncate text-xs text-muted-foreground">{meta}</p>}
+      </div>
       {children}
     </div>
   );
@@ -64,7 +75,7 @@ function Brand({ children }: { children?: ReactNode }) {
 
 function TopBar({ children }: { children: ReactNode }) {
   return (
-    <header className="relative z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-card/70 px-4 backdrop-blur">
+    <header className="relative z-20 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-card/70 px-4 py-2 backdrop-blur">
       {children}
     </header>
   );
@@ -84,17 +95,23 @@ export function Home() {
     undoClear,
     dismissUndoClear,
   } = useSpeechRecognition();
-  const [visuals, dispatchVisuals] = useReducer(visualsReducer, emptyVisuals);
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
-  const { theme, toggle: toggleTheme } = useTheme();
-  // Display options fold behind one button on narrow screens; always shown on wide ones.
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const optionsButtonRef = useRef<HTMLButtonElement>(null);
+  const display = useDisplaySettings();
+  const { classId = "" } = useParams();
+  const classes = useClasses();
+  const currentClass = classes.state.classes.find((c) => c.id === classId);
+  const deskRef = useRef<HTMLElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   // Ref for the scroll handler's hot path; state so the "Jump to newest" button renders.
   const followLatest = useRef(true);
   const [following, setFollowing] = useState(true);
+
+  // The dashboard marks this class as the one opened last.
+  const { dispatch: dispatchClasses } = classes;
+  useEffect(() => {
+    if (currentClass) dispatchClasses({ type: "select", id: currentClass.id });
+  }, [currentClass, dispatchClasses]);
 
   useEffect(() => {
     try {
@@ -115,7 +132,7 @@ export function Home() {
   useEffect(() => {
     const el = transcriptRef.current;
     if (el && followLatest.current) el.scrollTop = el.scrollHeight;
-  }, [segments, interim, textSize]);
+  }, [segments, interim, textSize, display.settings.transcriptFont]);
 
   // A resize or rotation reflows the text; stay pinned to the newest line through it.
   useEffect(() => {
@@ -150,11 +167,15 @@ export function Home() {
     el.scrollTop = el.scrollHeight;
   }
 
+  // An unknown or deleted class goes back to the dashboard to choose again.
+  if (!currentClass) return <Navigate to="/dashboard" replace />;
+  const classMeta = [SUBJECTS[currentClass.subject], currentClass.term].filter(Boolean).join(" · ");
+
   if (!supported) {
     return (
       <div className="modern flex h-svh flex-col">
         <TopBar>
-          <Brand />
+          <Brand title={currentClass.name} meta={classMeta} />
         </TopBar>
         <main className="p-4">
           <p
@@ -177,7 +198,7 @@ export function Home() {
   return (
     <div className="modern flex h-svh flex-col">
       <TopBar>
-        <Brand>
+        <Brand title={currentClass.name} meta={classMeta}>
           <p
             role="status"
             className={cn(
@@ -202,87 +223,60 @@ export function Home() {
         </Brand>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {/* Yellow when on, in both themes: it stays the brightest, most distinct hue
+              under every common colour-vision deficiency, and the fill plus border
+              (not colour alone) shows the on state. */}
           <Button
-            ref={optionsButtonRef}
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="xl:hidden"
-            aria-expanded={optionsOpen}
-            aria-controls="display-options"
-            onClick={() => setOptionsOpen((open) => !open)}
+            className="border-input bg-transparent aria-pressed:border-toggle-hl-edge aria-pressed:bg-toggle-hl aria-pressed:font-bold aria-pressed:text-toggle-hl-foreground aria-pressed:hover:bg-toggle-hl/90 aria-pressed:hover:text-toggle-hl-foreground"
+            aria-pressed={highlights}
+            aria-label="Highlight key phrases"
+            title="Highlight key phrases"
+            onClick={() => setHighlights((on) => !on)}
           >
-            <SlidersHorizontal aria-hidden="true" />
-            <span className="max-sm:sr-only">Display</span>
+            <Highlighter aria-hidden="true" />
+            <span className="max-md:sr-only">Highlight key phrases</span>
           </Button>
-          <div
-            id="display-options"
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && optionsOpen) {
-                setOptionsOpen(false);
-                optionsButtonRef.current?.focus();
-              }
-            }}
-            className={cn(
-              "items-center gap-1 xl:flex",
-              optionsOpen
-                ? "max-xl:absolute max-xl:inset-x-0 max-xl:top-16 max-xl:flex max-xl:flex-wrap max-xl:border-b max-xl:bg-card max-xl:p-3 max-xl:shadow-paper"
-                : "hidden",
-            )}
+          <Popover
+            label="Display"
+            trigger={
+              <>
+                <SlidersHorizontal aria-hidden="true" />
+                <span className="max-sm:sr-only">Display</span>
+              </>
+            }
           >
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-pressed={highlights}
-              onClick={() => setHighlights((on) => !on)}
-            >
-              <Highlighter aria-hidden="true" />
-              Highlight key phrases
-            </Button>
-            <div role="group" aria-label="Text size" className="flex h-8 items-center rounded-md border">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-full rounded-r-none px-2.5"
-                aria-label="Smaller text"
-                disabled={textSize <= MIN_TEXT_SIZE}
-                onClick={() => setTextSize((s) => s - TEXT_SIZE_STEP)}
-              >
-                A−
-              </Button>
-              <span className="flex h-full items-center gap-1 border-x px-2 font-mono text-xs font-medium tabular-nums">
-                <ALargeSmall className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                {textSize}%
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-full rounded-l-none px-2.5"
-                aria-label="Larger text"
-                disabled={textSize >= MAX_TEXT_SIZE}
-                onClick={() => setTextSize((s) => s + TEXT_SIZE_STEP)}
-              >
-                A+
-              </Button>
-            </div>
-            <Button variant="ghost" size="sm" aria-pressed={theme === "dark"} onClick={toggleTheme}>
-              {theme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-              Dark mode
-            </Button>
-            <Button variant="ghost" size="sm" onClick={clear} disabled={empty}>
-              <Eraser aria-hidden="true" />
-              Clear
-            </Button>
-          </div>
-          <Separator orientation="vertical" className="mx-1 h-5 max-xl:hidden" />
+            {() => (
+              <DisplayPanel
+                settings={display.settings}
+                update={display.update}
+                reset={() => {
+                  display.reset();
+                  setTextSize(DEFAULT_TEXT_SIZE);
+                }}
+                transcriptSize={textSize}
+                transcriptSizeLimits={{ min: MIN_TEXT_SIZE, max: MAX_TEXT_SIZE, step: TEXT_SIZE_STEP }}
+                onTranscriptSize={setTextSize}
+              />
+            )}
+          </Popover>
+          <Separator orientation="vertical" className="mx-1 h-5 max-sm:hidden" />
           {listening ? (
-            <Button variant="destructive" onClick={stop}>
+            <Button variant="destructive" aria-label="Stop listening" onClick={stop}>
               <Square className="fill-current" aria-hidden="true" />
-              Stop listening
+              <span>
+                Stop
+                <span className="max-sm:hidden"> listening</span>
+              </span>
             </Button>
           ) : (
-            <Button onClick={start}>
+            <Button aria-label="Start listening" onClick={start}>
               <Mic aria-hidden="true" />
-              Start listening
+              <span>
+                Start
+                <span className="max-sm:hidden"> listening</span>
+              </span>
             </Button>
           )}
         </div>
@@ -304,22 +298,39 @@ export function Home() {
         </div>
       )}
 
-      <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_45svh] gap-4 p-4 lg:grid-cols-[1.5fr_minmax(22rem,1fr)] lg:grid-rows-1 xl:grid-cols-[1.8fr_minmax(22rem,1fr)]">
-        <VisualStage state={visuals} dispatch={dispatchVisuals} />
+      {/* On wide screens the student drags the handle (or uses arrow keys on it) to
+          give the chalkboard more or less of the desk. */}
+      <main
+        ref={deskRef}
+        className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_45svh] gap-4 p-4 lg:grid-cols-[minmax(0,var(--board-share))_1.5rem_minmax(18rem,1fr)] lg:grid-rows-1 lg:gap-x-1.5"
+      >
+        <ClassVisualStage key={currentClass.id} classId={currentClass.id} />
+        <BoardSplitter
+          value={display.settings.boardShare}
+          onChange={(v) => display.update("boardShare", v)}
+          containerRef={deskRef}
+        />
 
         <Card className="relative min-h-0 overflow-hidden shadow-paper">
           <CardHeader>
             <CardTitle>Transcript</CardTitle>
-            {highlights && (
-              <p className="m-0 flex items-center gap-1.5 text-xs">
-                <mark className="hl hl-term">Term</mark>
-                <mark className="hl hl-formula">Formula</mark>
-              </p>
-            )}
+            <div className="flex items-center gap-3">
+              {highlights && (
+                <p className="m-0 flex items-center gap-1.5 text-xs">
+                  <mark className="hl hl-term">Term</mark>
+                  <mark className="hl hl-formula">Formula</mark>
+                </p>
+              )}
+              {/* Clear lives with the transcript it erases, away from the display toggles. */}
+              <Button variant="ghost" size="sm" onClick={clear} disabled={empty}>
+                <Eraser aria-hidden="true" />
+                Clear
+              </Button>
+            </div>
           </CardHeader>
           <div
             ref={transcriptRef}
-            className="paper-lines min-h-0 flex-1 overflow-y-auto px-6 pt-[0.6em] pb-[1.75em] font-serif font-[450] focus-visible:outline-offset-[-3px]"
+            className="paper-lines min-h-0 flex-1 overflow-y-auto px-6 pt-[0.6em] pb-[1.75em] font-reading font-[450] focus-visible:outline-offset-[-3px]"
             style={{ fontSize: `${textSize}%` }}
             aria-label="Transcript"
             role="region"

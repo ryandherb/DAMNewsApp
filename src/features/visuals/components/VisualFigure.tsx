@@ -22,7 +22,12 @@ function assertNever(x: never): never {
 // Drawing space shared by every sketch (the board scales it to fit).
 const W = 210;
 const H = 120;
-const label = { fontFamily: "var(--font-hand)", stroke: "none", textAnchor: "middle" } as const;
+const label = { fontFamily: "var(--font-board)", stroke: "none", textAnchor: "middle" } as const;
+
+/** A font size (viewBox units) that fits `text` in `width`, at most `max`. Print faces run about 0.6em per character. */
+function fitSize(text: string, width: number, max: number) {
+  return Math.min(max, (width * 0.9) / (Math.max(text.length, 1) * 0.6));
+}
 
 function FunctionSketch({ sketch }: { sketch: Extract<Sketch, { type: "function" }> }) {
   const [x0, x1] = sketch.x;
@@ -75,6 +80,9 @@ function TimelineSketch({ sketch }: { sketch: Extract<Sketch, { type: "timeline"
   // Inset the first and last events so their labels never run off the board.
   const inset = 36;
   const step = (W - inset * 2) / Math.max(n - 1, 1);
+  // One size per row, so the labels read as a set.
+  const whenSize = Math.min(...sketch.events.map((e) => fitSize(e.when, step, 10)));
+  const whatSize = Math.min(...sketch.events.map((e) => fitSize(e.what, step, 10.5)));
   return (
     <>
       <line x1="10" y1="60" x2={W - 10} y2="60" />
@@ -83,10 +91,10 @@ function TimelineSketch({ sketch }: { sketch: Extract<Sketch, { type: "timeline"
         return (
           <g key={`${e.when}-${e.what}`}>
             <circle cx={x} cy="60" r="4" fill="var(--slate)" />
-            <text x={x} y="44" fontSize="11" fill="var(--chalk-yellow)" {...label}>
+            <text x={x} y="44" fontSize={whenSize} fill="var(--chalk-yellow)" {...label}>
               {e.when}
             </text>
-            <text x={x} y="82" fontSize="11.5" fill="currentColor" {...label}>
+            <text x={x} y="82" fontSize={whatSize} fill="currentColor" {...label}>
               {e.what}
             </text>
           </g>
@@ -100,6 +108,7 @@ function StepsSketch({ sketch }: { sketch: Extract<Sketch, { type: "steps" }> })
   const n = sketch.steps.length;
   const gap = 13;
   const box = (W - 4 - gap * (n - 1)) / n;
+  const size = Math.min(...sketch.steps.map((s) => fitSize(s, box - 4, 10)));
   return (
     <>
       {sketch.steps.map((s, i) => {
@@ -107,7 +116,7 @@ function StepsSketch({ sketch }: { sketch: Extract<Sketch, { type: "steps" }> })
         return (
           <g key={s}>
             <rect x={x} y="44" width={box} height="32" rx="3" fill="none" />
-            <text x={x + box / 2} y="64" fontSize="10" fill="currentColor" {...label}>
+            <text x={x + box / 2} y="63" fontSize={size} fill="currentColor" {...label}>
               {s}
             </text>
             {i < n - 1 && (
@@ -153,18 +162,23 @@ interface VisualFigureProps {
 
 export function VisualFigure({ visual, number }: VisualFigureProps) {
   return (
-    <figure className="rise m-0 my-auto flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+    <figure
+      // Everything inside is sized in em, so the student's board size scales it all.
+      className="rise m-0 my-auto flex flex-col gap-[1em] p-4 text-[calc(1rem*var(--board-scale))] sm:gap-[1.25em] sm:p-6"
+    >
       {/* Caption first: the title and text description lead, the drawing supports them. */}
       <figcaption className="flex flex-col items-start gap-2.5">
         {/* The figure number sits on the title's line, like a caption, not as a label above it. */}
-        <strong className="font-hand text-[clamp(1.9rem,7vw,2.4rem)] leading-none font-bold text-balance tracking-[0.01em] text-chalk">
-          <span className="mr-2.5 inline-block translate-y-[-0.3em] rounded-md border border-dashed border-white/35 px-1.5 py-0.5 align-middle font-mono text-xs font-medium tracking-normal text-chalk-dim">
+        <div className="flex flex-wrap items-center gap-x-[0.75em] gap-y-[0.25em]">
+          <span className="rounded-md border border-dashed border-white/35 px-1.5 py-0.5 font-mono text-[0.75em] font-medium text-chalk-dim">
             Fig. {number}
           </span>
-          <span className="text-chalk-yellow">{kindLabel(visual.kind)}: </span>
-          {visual.title}
-        </strong>
-        <span className="max-w-[60ch] text-[0.95rem] leading-relaxed text-chalk-dim">
+          <strong className="font-chalk text-[length:var(--board-title-size)] leading-[1.1] font-semibold tracking-[-0.015em] text-balance text-chalk">
+            <span className="text-chalk-yellow">{kindLabel(visual.kind)}: </span>
+            {visual.title}
+          </strong>
+        </div>
+        <span className="max-w-[60ch] text-[0.95em] leading-relaxed text-chalk-dim">
           {visual.description}
         </span>
       </figcaption>
@@ -175,7 +189,7 @@ export function VisualFigure({ visual, number }: VisualFigureProps) {
         />
       ) : visual.sketch ? (
         <svg
-          className="chalk-stroke mx-auto block max-h-[min(24rem,25svh)] lg:max-h-[min(26rem,40svh)] w-full max-w-2xl"
+          className="chalk-stroke mx-auto block max-h-[min(24em,25svh)] w-full max-w-[44em] lg:max-h-[min(30em,58svh)]"
           viewBox={VIEW_BOX[visual.sketch.type]}
           aria-hidden="true"
           stroke="currentColor"

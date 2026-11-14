@@ -4,8 +4,7 @@ import {
   ChevronRight,
   ChevronsDown,
   Download,
-  Pin,
-  PinOff,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -123,11 +122,9 @@ export function VisualStage({ state, dispatch }: Props) {
         <Chalkboard>
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
             <ChalkStick />
-            <h2 className="font-hand text-[2.25rem] leading-none font-bold">No visuals yet</h2>
-            <p className="max-w-sm text-sm leading-relaxed text-chalk-dim">
-              Visuals mentioned in the lecture will appear here as they are recognized: graphs,
-              equations, timelines and more.
-            </p>
+            <h2 className="font-chalk text-[calc(1.75rem*var(--board-scale))] leading-tight font-semibold">
+              No visuals yet
+            </h2>
             {/* Prototype aid: removed once the extraction pipeline feeds this state. */}
             <Button
               variant="outline"
@@ -197,15 +194,18 @@ export function VisualStage({ state, dispatch }: Props) {
                 <Label>Jump to latest</Label>
               </Button>
             )}
+            {/* A star that fills when the figure is a favorite. The name stays "Favorite";
+                aria-pressed carries the on/off state. */}
             <Button
               variant="ghost"
               size="sm"
               className={boardButton}
               aria-pressed={isPinned}
+              aria-label="Favorite"
+              title={isPinned ? "Remove from favorites" : "Add to favorites"}
               onClick={() => dispatch({ type: "toggle-pin", id: current.id })}
             >
-              {isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
-              <Label>{isPinned ? "Unpin" : "Pin"}</Label>
+              <Star className={cn(isPinned && "fill-current")} aria-hidden="true" />
             </Button>
             <Button
               variant="ghost"
@@ -228,8 +228,8 @@ export function VisualStage({ state, dispatch }: Props) {
       </Chalkboard>
 
       <div className="flex min-w-0 flex-col gap-4 sm:grid sm:grid-cols-2 xl:flex xl:min-h-0 xl:overflow-y-auto">
-        <IndexCard title="History">
-          <nav aria-label="Visual history">
+        <IndexCard title="Figures">
+          <nav aria-label="Figures in this class">
             <ol className="m-0 flex list-none flex-col gap-0.5 p-1.5">
               {history.map((visual, i) => {
                 const isCurrent = visual.id === current.id;
@@ -262,11 +262,11 @@ export function VisualStage({ state, dispatch }: Props) {
           </nav>
         </IndexCard>
 
-        <IndexCard title="Pinned">
-          <nav aria-label="Pinned visuals">
+        <IndexCard title="Favorites">
+          <nav aria-label="Favorite figures">
             {pinned.length === 0 ? (
               <p className="m-0 px-4 py-3 text-sm text-muted-foreground">
-                Nothing pinned yet. Pin a visual to keep it here.
+                No favorites yet.
               </p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-0.5 p-1.5">
@@ -277,7 +277,7 @@ export function VisualStage({ state, dispatch }: Props) {
                       onClick={() => dispatch({ type: "select", id: visual.id })}
                       className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent"
                     >
-                      <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <Star className="size-3.5 shrink-0 fill-current text-muted-foreground" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate">
                         {kindLabel(visual.kind)}: {visual.title}
                       </span>
