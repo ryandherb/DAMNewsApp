@@ -90,7 +90,9 @@ interface VisualExtractor {
 
 ```
 src/
-  main.tsx, App.tsx, App.css     # entry point and top-level UI
+  main.tsx, App.tsx, index.css   # entry point, routes, Tailwind tokens (see DESIGN.md)
+  components/ui/                 # shadcn-style primitives (Button, Card, Separator)
+  lib/utils.ts                   # cn() class helper
   features/
     <feature>/
       <feature-level modules>    # hooks, state/reducers, types.ts

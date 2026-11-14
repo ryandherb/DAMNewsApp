@@ -15,25 +15,26 @@ Constraints: AAA text contrast in both themes, text size up to 400%, keyboard an
 
 ## Direction contract
 
-FORM: Engineering Pad, quadrille graph paper and ruled lab notebooks. The user switched to the rolled card after first building Open Caption, then asked for white paper instead of the green tint, matching the decision sketch. seed:08ccff04589a7bb4
+FORM: Lecture Hall. A chalkboard in a wooden frame, index cards, and a lined paper handout on a cream desk. Pinned by the team's spec (2026-11-14), replacing Engineering Pad; full spec in DESIGN.md.
 
-THESIS: The lecture is a lab notebook. Visuals are drafted onto graph paper as they're spoken, and the transcript is written on a ruled notebook page beside them. This rejects the category's flat two-panel dashboard.
+THESIS: The screen is the lecture hall itself. What the professor draws goes on the chalkboard, the student's notes are a lined handout, and earlier figures are index cards. This rejects the category's flat two-panel dashboard.
 
 OWN-WORLD:
-- Light: white graph paper with a faint gray quadrille grid. The notebook page is white with gray ruled lines and a red margin rule. Ink is near-black.
-- Ink blue appears only on things you can press.
-- Terms are bold with a heavy underline, and formulas are boxed in mono.
-- Dark: a charcoal pad with a faint grid and an amber accent.
-- Type: Atkinson Hyperlegible Next, plus Mono for figure numbers and data.
+- Light: cream desk with faint grain, dark green slate board in a wood frame, chalk-white strokes, yellow chalk for labels, warm paper with faint blue rules.
+- Green (light) or chalk yellow (dark) marks only the primary action; brick red only means live.
+- Terms are mint-highlighted and bold; formulas are amber and monospace.
+- Dark: the same hall with the lights dimmed: everything slate, primary in chalk yellow.
+- Type: Fraunces (title, cards, transcript), Inter (UI), Caveat (chalk titles), JetBrains Mono (figure numbers, counters, formulas).
 
-STORY: The student sees the newest line on the notebook page, marked by a dot in the red margin, and the numbered figure being drawn on the graph paper beside it.
+STORY: The student glances down, reads the newest line on the handout, and sees the professor's figure redrawn in chalk on the board beside it.
 
 FIRST VIEWPORT:
-- A top bar holds the name, the live status, and the controls.
-- On the left, the stage on graph paper: a figure numbered "Fig. 4" with its title and description, then the drawing, then history and pinned items.
-- On the right, the notebook column: ruled lines that scale with text size, and a red margin rule with a live-line dot.
-- On phones, the stage sits above the notebook.
+- A top bar with the name, the live status, the display options and the primary action.
+- Left, the chalkboard: toolbar, then a "Fig. N" chip, the title in chalk handwriting, the description, and the drawing or equation.
+- Middle, History and Pinned index cards.
+- Right, the transcript handout, with ruled lines that scale with text size.
+- On phones, the board sits above the handout.
 
-SIGNATURE: The ruled notebook transcript, whose lines stay aligned at every text size, plus numbered figures on the graph-paper stage.
+SIGNATURE: Figures redrawn in chalk on a framed board, beside a lined handout whose rules stay aligned at every text size.
 
-RISK: The grid and rules must stay faint enough to never compete with text.
+RISK: Texture (grain, chalk roughness, rules) must stay faint enough never to compete with text, and the handwriting face must stay large enough to read at a glance.

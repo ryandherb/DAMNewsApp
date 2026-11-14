@@ -10,7 +10,7 @@ Deaf, hard-of-hearing and low-vision students can miss what a lecturer says and 
 | Piece | Status | Where |
 |---|---|---|
 | Live transcript, highlighting, text size, dark mode | Working (Chrome or Edge) | `src/features/speech`, `transcript`, `highlights`, `theme`, `pages/Home.tsx` |
-| Design: graph-paper stage and notebook transcript | Working | [DESIGN.md](DESIGN.md), `src/App.css` |
+| Design: "Lecture Hall" (chalkboard stage, lined-paper transcript) | Working | [DESIGN.md](DESIGN.md), `src/index.css` |
 | **Detection Agent**: decides *when* a visual belongs on screen | Working: offline rules classifier, or Gemini with `GEMINI_API_KEY` | `src/detection/` ([PROGRESS.md](src/detection/PROGRESS.md)) |
 | **Information Agent**: picks subject, template, static/dynamic, new or update | Working: offline heuristic, or Claude with `ANTHROPIC_API_KEY` | `src/features/pipeline/information/` |
 | **Templates**: math formula, math graph, econ graph, history timeline | Working, and seeded in the database | `src/features/pipeline/templates/`, `supabase/migrations/` |
@@ -43,7 +43,7 @@ API keys go in environment variables, never in code: `GEMINI_API_KEY` in `src/de
 ### Accessibility
 
 - Text size control, remembered between visits
-- The transcript is written on a ruled notebook page beside visuals drawn on graph paper
+- Visuals are drawn on a chalkboard and the transcript is a lined paper handout beside it
 - Light theme by default; a Dark mode toggle switches to dark, remembered between visits
 - Text meets WCAG AAA contrast (7:1); see [DESIGN.md](DESIGN.md) for the design system
 - Screen readers announce finished text only, not words still being revised

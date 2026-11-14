@@ -1,66 +1,120 @@
 # Design
 
-The look is **Engineering Pad**: the lecture as a lab notebook. Visuals are drafted onto white graph paper with a gray grid, and the transcript is written on a ruled notebook page with a red margin. The tokens live in `src/App.css`. Product context lives in [PRODUCT.md](PRODUCT.md).
+The look is **Lecture Hall**: the screen is a lecture hall, and three objects share one desk.
+
+| Object | Screen region | Feeling |
+|---|---|---|
+| Chalkboard in a wooden frame | Visuals stage (left, largest) | What the professor draws. Dark green slate, chalk-white strokes, yellow chalk for labels. |
+| Index cards | History and Pinned (middle column) | Small cream cards for moving between figures. |
+| Lined paper handout | Transcript (right) | What the student reads. Warm paper, faint blue rules, serif text. |
+
+Around them is a cream desk with faint paper grain. Dark mode is the same hall with the lights dimmed.
+
+Where things live:
+- Tokens: `src/index.css`.
+- Primitives: `src/components/ui/` (Button, Card, Separator).
+- Product context: [PRODUCT.md](PRODUCT.md).
 
 ## Principles
 
-- **The paper is decoration and stays faint.** The quadrille grid (`--grid`, `--grid-major`) and the notebook rules (`--ruled`) never carry meaning and never compete with text.
-  - Text that sits on graph paper gets a solid patch: figure captions, the position counter, section headings, and the empty state.
-- **AAA text contrast everywhere.** Every text token meets 7:1 on the surface it sits on. Structural lines meet at least 3:1.
-- **Ink blue (amber in dark) means "press me".** It's used only on the primary action and links.
-- **Never rely on one cue.** State is shown by shape, text, or position as well as tone:
-  - Live status is a solid red dot; stopped is a hollow ring.
-  - Disabled buttons get a dashed edge.
-  - Toggles and the current item invert, and the current item also gets a drawn marker.
-  - Interim words get a dashed underline.
-  - Terms are bold with a heavy underline; formulas are boxed monospace.
-- **Light by default, dark on request.** Everyone starts on the white graph-paper look, whatever their device's dark-mode setting. The **Dark mode** toggle (`aria-pressed`) switches to a charcoal pad, sets `<html data-theme="dark">`, and is remembered.
-- **The student controls presentation.** Text size (100–400%), highlighting, and dark mode persist.
+- **Physical metaphor, digital restraint.** Grain, chalk roughness and ruled lines stay faint. They give a sense of place and never carry meaning or compete with text.
+- **One loud color per mode.**
+  - Green (light) or chalk yellow (dark) marks the primary action only.
+  - Brick red appears only for "live".
+- **Never rely on color alone.**
+  - Live is a filled red dot, a pulse, and the word "Listening". Stopped is a hollow ring and "Stopped". An error shows a warning icon.
+  - Toggles use `aria-pressed` plus a filled background.
+  - The current history item also gets a chevron.
+  - Formulas are monospace as well as amber.
+- **Readable first.**
+  - Every body-text pairing meets 7:1 (AAA). Form-field edges meet 3:1.
+  - Transcript text is sized by the user (100–400%), and the ruled lines scale with it because they are sized in em.
+- **Honest drawings.** The board only draws a figure from real data (`sketch` on the visual). A visual without one shows its caption alone, so a drawing can never contradict its description.
+- **Light by default, dark on request.** Everyone starts in light, whatever the OS setting. The **Dark mode** toggle sets `<html data-theme="dark">` and is remembered.
 
-## Color tokens
+## Color tokens (OKLCH)
 
-Light values are below. Dark mode overrides the same tokens under `:root[data-theme="dark"]` in `src/App.css`: charcoal `#121212` paper, `#f2f2f2` ink, and amber `#ffc940` for actions and focus.
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--background` | `0.955 0.018 85` | `0.18 0.015 165` | Desk / page |
+| `--foreground` | `0.24 0.02 60` | `0.93 0.015 90` | Body text |
+| `--card` | `0.985 0.012 88` | `0.22 0.018 165` | Cards, transcript paper, top bar |
+| `--primary` | `0.36 0.07 160` | `0.86 0.1 95` | Primary button, logo badge |
+| `--primary-foreground` | `0.97 0.015 90` | `0.2 0.02 165` | Text on primary |
+| `--secondary` | `0.92 0.025 85` | `0.27 0.02 165` | Secondary buttons |
+| `--muted` | `0.93 0.02 85` | `0.27 0.02 165` | Quiet fills |
+| `--muted-foreground` | `0.40 0.03 60` | `0.79 0.02 100` | Secondary text, earlier transcript lines |
+| `--accent` | `0.91 0.03 85` | `0.29 0.025 165` | Hover, pressed toggles, current history item |
+| `--destructive` | `0.52 0.17 32` | same | Stop listening, error edges and icons |
+| `--border` | `0.86 0.025 80` | white 11% | Card and divider lines |
+| `--input` | `0.62 0.03 70` | `0.55 0.02 120` | Form field edges |
+| `--ring` | `0.5 0.09 160` | `0.8 0.1 95` | Focus ring |
+| `--live` | `0.55 0.18 32` | `0.7 0.16 32` | Live dot and pill tint |
+| `--live-foreground` | `0.42 0.16 32` | `0.8 0.12 32` | The word "Listening" |
+| `--term` | `0.88 0.06 160` | `0.38 0.07 160` | Key-term highlight (mint) |
+| `--formula` | `0.9 0.09 85` | `0.40 0.08 85` | Formula highlight (amber), text selection |
 
-| Token | Light | Use |
-|---|---|---|
-| `--ground` | `#fafaf8` | graph paper, under the grid |
-| `--grid` / `--grid-major` | `#dededa` / `#c6c6c0` | quadrille, heavier every 5th cell |
-| `--paper` | `#ffffff` | notebook page, top bar, buttons, caption patches |
-| `--ink` | `#111111` | text |
-| `--ink-2` | `#333333` | secondary text, earlier transcript lines |
-| `--rule` | `#111111` | 2–3px structure lines |
-| `--ruled` | `#cfcfca` | notebook lines |
-| `--margin` | `#c8102e` | notebook margin rule, live dot, current-line dot |
-| `--action` | `#0a2a8c` | primary action and links only |
-| `--selected-bg` | `#111111` | pressed toggles, current history item |
-| `--highlight` | `#fff06a` | text selection |
-| `--focus` | `#0a2a8c` | 4px focus ring, 3px offset |
+The chalkboard tokens are `--slate`, `--slate-2`, `--chalk`, `--chalk-dim`, `--chalk-yellow`, `--wood` and `--ledge`; their values are in `src/index.css`. On the board, the focus ring is chalk yellow, because green is invisible on slate.
+
+### Differences from the original spec, and why
+
+The spec says its own text pairings must hold 7:1, and a few of its values didn't. Each change below is the smallest one that passes:
+
+- **`--muted-foreground`:** light 0.47 → 0.40 (it was 6.6:1 on cards); dark 0.74 → 0.79 (it was 6.1:1 on the accent fill).
+- **Dark `--formula`:** 0.42 → 0.40 (transcript text on it was 6.9:1).
+- **New tokens:**
+  - `--live-foreground`, so the "Listening" word reads at 7:1 (plain `--live` was 5.1:1).
+  - `--input`, for form-field edges.
+- **Focus ring:** a solid 3px outline with a 2px offset, not the ring at 50% alpha. At 50% it fell below 3:1, and in dark mode it vanished on the yellow primary button.
+- **Alerts:** text uses `--foreground`, with the destructive color on the border, tint and icon. Dark destructive text was 2.9:1.
+- **Layout:** the display options fold behind **Display** below `xl` (1280px), not `md`. Between 768 and 1280px they pushed the title and status pill off the bar.
 
 ## Type
 
-- **Faces.** Atkinson Hyperlegible Next for everything (drawn by the Braille Institute for low-vision readers). Atkinson Hyperlegible Mono for figure numbers, counters, the text-size value, formulas, and demo credentials. Both load from Google Fonts in `index.html`, with a system-ui fallback.
-- **Product UI.** Fixed rem sizes. Buttons are 1.0625rem/600, the primary is 800, and visual titles are 1.5–2rem/800.
-- **Transcript.** Sized by the user (base 1rem × text size %). Line-height is `--line: 1.6em`, and the notebook rules are drawn at the same `--line`, so text stays on the rules at every size. Lines are capped at 48ch.
+| Role | Face (token) | Where |
+|---|---|---|
+| UI | Inter (`--font-sans`) | Buttons, history items, descriptions, status. 0.875rem/500; status 0.75rem. |
+| Display / editorial | Fraunces (`--font-serif`) | App title 1.125rem/600, card titles 1rem/600, transcript body (1rem × text size). |
+| Chalk handwriting | Caveat (`--font-hand`) | Figure titles 2.4rem/700 (1.9rem on phones); empty-board heading 2.25rem/700. |
+| Data | JetBrains Mono (`--font-mono`) | `Fig. N` chips, the `2 of 5` counter, the size readout, formulas (0.92em). |
+
+All four load from Google Fonts in `index.html`. Transcript line-height is 1.75em; the rules use the same value and sit just under each baseline. Lines are capped at 60ch.
 
 ## Layout
 
-- **Desktop.** A top bar, then the desk: the graph-paper stage (1.5fr) beside the notebook column (at least 20rem). A 3px ink line between them comes from the grid gap.
-- **Under 56rem.** The stage stacks above the notebook, which takes 45% of viewport height.
-- **Under 48rem.** Display options (highlight, text size, dark mode, clear) fold behind a **Display** button using `aria-expanded`. The visual toolbar goes icon-only, keeping its text as the accessible name.
+- **Page:** the root is `flex h-svh flex-col`. The top bar is 4rem tall, `--card` at 70% with a backdrop blur.
+- **≥ lg (1024px):** the main grid is `1.5fr | minmax(22rem, 1fr)`.
+  - The visuals cell is itself `1fr | 16rem` at `xl`: the board, then the cards column.
+- **< lg:** visuals stack above the transcript, which takes 45svh. The cards scroll under the board, and picking a figure from them scrolls the board back into view.
+- **< xl:** display options fold behind a **Display** button (`aria-expanded`, `aria-controls="display-options"`). It opens a full-width panel over the content; Escape closes it.
+- **< sm:**
+  - Board toolbar buttons go icon-only and keep their labels as screen-reader text.
+  - The app title becomes screen-reader-only.
 
 ## Components
 
-- **Buttons.** At least a 3rem target, 2px rule, 0.375rem radius. Icon plus text, using the stroke icons in `src/components/Icon.tsx` (24px grid, 2.25 stroke).
-- **Figure.** A 3px ink frame drawn on the graph paper. The caption comes first, on a paper patch: a `Fig. N` mono tag, then the kind and title, then the text description. Equations sit on a paper patch; other drawings sit straight on the grid.
-- **History and Pinned.** Shown below the figure, with each history item prefixed by its figure number.
-- **Notebook.** A red margin rule at 2.4rem (2rem on phones). The current line is full ink, weight 600, with a red dot on the margin. Earlier lines use `--ink-2`.
-- **Sign-in.** A notebook card laid on the pad. Its masthead is ruled, with the margin rule and underlined key words.
+- **Button:** shadcn-style, built with `cva`.
+  - Variants: default, destructive, outline, secondary, ghost, link.
+  - Sizes: default h-9, sm h-8, lg h-10, icon.
+  - On the board, buttons are transparent dim chalk; pressed is yellow chalk on white/10%.
+- **Status pill:** `role="status"`. Stopped is a hollow ring; Listening is a brick dot with a ping halo (motion-safe only); an error shows a warning icon.
+- **Chalkboard:** a 0.6rem wood frame, slate with grain and an eraser smudge, an inset vignette, and a chalk ledge.
+  - Drawings and equations use the `#chalk-rough` displacement filter.
+- **Figure:** caption first.
+  - A dashed `Fig. N` chip, then the Caveat title with its kind in yellow chalk, then the description.
+  - Then either a line-art sketch (function graph with axes and labelled points, timeline, or steps) or a KaTeX equation at 1.9rem.
+- **History and Pinned:** index cards.
+  - The current item is `aria-current`, accent-filled and semibold, with a chevron.
+  - Pinned is empty until something is pinned.
+- **Transcript:** a paper card with a warm shadow and `.paper-lines`, set in Fraunces.
+  - Earlier lines are `--muted-foreground`, the current line `--foreground`, and interim text italic and `aria-hidden`.
+  - Highlights are `.hl-term` (mint, 600) and `.hl-formula` (amber, mono).
+- **Alerts:** full-width under the top bar, with a warning icon and a **Try again** button that restarts listening. Meanwhile the transcript's empty state says listening is off.
+- **Sign-in:** a paper card topped with a strip of chalkboard carrying the tagline in chalk.
 
 ## Motion
 
-Only two things move, and neither runs under `prefers-reduced-motion`:
-
-- A new figure rises 0.5rem as it arrives (220ms, expo-out).
-- The live dot pulses.
-
-Button state changes take 150ms.
+Everything is gated on `prefers-reduced-motion: no-preference`:
+- A new figure rises 0.5rem as it arrives (220ms, expo-out). It replays on figure change.
+- The live dot pings.
+- Buttons and list items use `transition-colors`.

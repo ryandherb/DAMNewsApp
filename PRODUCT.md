@@ -38,13 +38,13 @@ Captioning tools only give words. This product also turns spoken visual content 
 - Key-phrase highlighting marks terms and formulas in the transcript.
 - Text size is adjustable from 100% to 400% and remembered between visits.
 - Auth is a demo stub until the database exists.
-- Stack: React 19, Vite, plain CSS in `src/App.css`, React Router.
+- Stack: React 19, Vite, Tailwind CSS v4 (tokens in `src/index.css`), shadcn-style primitives, lucide icons, React Router.
 
 ## Brand Commitments
 
 - The on-screen name is "Lecture Transcription" until the team picks a name.
 - High contrast is binding: AAA-level text contrast, large type, and thick visible focus rings. The palette, type, and layout themselves may be redesigned.
-- Light (white graph paper) is the default for everyone, regardless of device setting. Dark mode is opt-in through a toggle and remembered.
+- Light (the cream "lecture hall" desk) is the default for everyone, regardless of device setting. Dark mode is opt-in through a toggle and remembered.
 
 ## Evidence on Hand
 
