@@ -24,6 +24,8 @@ const EnvSchema = z.object({
   GEMINI_API_KEY: optionalString,
   DETECTION_CLASSIFIER: optionalString,
   DETECTION_MODEL: optionalString,
+  /** Gemini model for the Generation Agent (uses GEMINI_API_KEY). Defaults to gemini-3.5-flash-lite. */
+  GENERATION_MODEL: optionalString,
 });
 
 export type ServerConfig = z.infer<typeof EnvSchema>;

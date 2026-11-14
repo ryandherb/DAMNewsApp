@@ -75,7 +75,18 @@ On `ok: false`, show nothing for this trigger. The error kinds are:
 
 The Generation Agent receives the **decision plus the same `InformationContext`**, so it has both the transcript and what is already on screen. It then fills `getTemplate(decision.templateId).payloadSchema`. The four payload shapes are in `src/features/pipeline/templates/schema.ts`, and `filledTemplate` in the examples file shows one of each.
 
-When `target.action` is `"update"`, return the **whole** updated payload (for example, every timeline event so far, not just the new one), keyed to `target.visualId`.
+When `target.action` is `"update"`, return the **whole** updated payload (for example, every timeline event so far, not just the new one), keyed to `target.visualId`. The session passes the visual's current validated content as `existing` (a `FilledTemplate`) so the agent can do this.
+
+`generate` returns `Result<GenerationOutput, GenerationError>` and never throws. The error kinds, each meaning "show nothing for this trigger":
+
+- `insufficient-content`: the transcript doesn't say enough to draw it ("look at this curve here"). The model answers this explicitly instead of guessing.
+- `invalid-output`: the model's reply wasn't the expected JSON envelope, or it refused or was truncated.
+- `model-unavailable`: timeout (2.5 s) or API error. No fallback to demo content mid-lecture.
+- `aborted`
+
+**The model agent** (`generation/modelAgent.ts`) asks for `{"status": "ok", "payload": …}` or `{"status": "insufficient"}`. The reply schema is derived from the template's zod schema (`responseSchemaFor`), so there's no hand-written copy. The prompt is versioned in `generation/prompt.v1.ts`. The agent only checks the envelope; the payload stays `unknown` until `validateTemplatePayload` passes.
+
+**Graph expressions** (`math.graph` curves) use a small grammar, parsed without `eval` by `templates/utils/expression.ts` (`compileExpression`): numbers, `x`, `+ - * / ^`, parentheses, implicit multiplication (`2x`, `3(x+1)`), `sin cos tan sqrt abs ln log exp`, `pi`, `e`. The graph renderer should sample curves with the same function.
 
 ## 3. Generation → Front End
 
@@ -92,6 +103,7 @@ if (!checked.ok) { /* one repair retry with checked.error.issues, then drop */ }
 - **Semantic:**
   - LaTeX must parse in the same KaTeX renderer the Front End uses.
   - Axes must be ordered.
+  - Graph expressions must parse and have a finite value somewhere in the x-axis range.
   - Econ shifts must name real curves.
   - Timeline events must have no duplicates.
 
@@ -102,6 +114,7 @@ It also sorts timeline events. Never send an unvalidated payload.
 ## Running it
 
 - **Offline:** `createHeuristicInformationAgent()`. No key, deterministic, and what the tests use.
+- **Generation with Gemini:** `createModelGenerationAgent({ label, model: createGeminiGenerationModel({ apiKey }) })`. `server/pipelineFactory.ts` does this when `GEMINI_API_KEY` is set (model from `GENERATION_MODEL`); otherwise it uses `createDemoGenerationAgent()`. Import `generation/geminiModel` from **server code only**.
 - **With Claude:** `createModelInformationAgent({ model: createAnthropicInformationModel(), fallback: createHeuristicInformationAgent() })`.
   - Import `createAnthropicInformationModel` from `information/anthropicModel` in **server code only**. It needs `ANTHROPIC_API_KEY` in the environment, never in the client bundle.
   - It falls back to the heuristic after 1.2 s.

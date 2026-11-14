@@ -59,6 +59,26 @@ describe("validateTemplatePayload", () => {
     expect(!infinite.ok && infinite.error).toMatchObject({ layer: "structural" });
   });
 
+  it("rejects curve expressions the renderer cannot plot, without echoing them", () => {
+    const unparsable = validateTemplatePayload("math.graph", {
+      ...axes,
+      curves: [{ label: "f", expression: "fetch(secret)" }],
+    });
+    expect(!unparsable.ok && unparsable.error).toEqual({
+      templateId: "math.graph",
+      layer: "semantic",
+      issues: ["curves.0.expression: does not parse"],
+    });
+    const undefinedInRange = validateTemplatePayload("math.graph", {
+      xAxis: { label: "x", min: -5, max: -1 },
+      yAxis: { label: "y", min: 0, max: 3 },
+      curves: [{ label: "f", expression: "sqrt(x)" }],
+    });
+    expect(!undefinedInRange.ok && undefinedInRange.error.issues).toEqual([
+      "curves.0.expression: no finite values in the x-axis range",
+    ]);
+  });
+
   it("requires econ shifts to reference existing curves", () => {
     const curves = [
       { label: "D1", role: "demand", points: [{ x: 0, y: 10 }, { x: 10, y: 0 }] },

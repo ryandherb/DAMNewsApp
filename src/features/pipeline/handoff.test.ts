@@ -6,6 +6,7 @@ import { informationContextFromDetection } from "./information/fromDetection";
 import { InformationDecisionSchema, type CurrentVisualSummary } from "./information/types";
 import { TemplateIdSchema } from "./templates/schema";
 import { validateTemplatePayload } from "./templates/validate";
+import { createModelGenerationAgent } from "./generation/modelAgent";
 
 // fixtures/pipeline/handoff-examples.json is the worked example of every stage's
 // output (see docs/pipeline-handoff.md). These tests keep it honest: if a
@@ -56,6 +57,21 @@ describe("pipeline hand-off examples", () => {
         const templateId = TemplateIdSchema.parse(ex.filledTemplate.templateId);
         const result = validateTemplatePayload(templateId, ex.filledTemplate.payload);
         expect(result.ok ? [] : result.error.issues).toEqual([]);
+      });
+
+      it("the model Generation Agent carries the example through to the same validated template", async () => {
+        // Fake model answering with the example payload: checks the envelope, prompt
+        // inputs and hand-off to validation, not the model's accuracy (npm run eval).
+        const generation = createModelGenerationAgent({
+          label: "fake",
+          model: { generate: async () => ({ status: "ok", payload: structuredClone(ex.filledTemplate.payload) }) },
+        });
+        const decision = InformationDecisionSchema.parse(ex.informationDecision);
+        const generated = await generation.generate({ decision, context: ctx }, live());
+        expect(generated.ok).toBe(true);
+        if (!generated.ok) return;
+        const checked = validateTemplatePayload(decision.templateId, generated.value.payload);
+        expect(checked.ok && checked.value).toEqual(ex.filledTemplate);
       });
     });
   }

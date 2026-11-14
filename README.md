@@ -30,7 +30,7 @@ Lecture Transcription listens to the lecture and does two things live:
 
 The goal is that the student leaves with the lecture's visuals and notes saved to their account. **Audio and transcripts are never stored.**
 
-> **Where it is today:** the live transcript, the detection of visual moments, and the pipeline up to template selection all work end to end. The final step, filling the template with the lecture's own content, is still a placeholder that shows a fixed example of the right kind of visual. See [Status](#status).
+> **Where it is today:** the full pipeline runs end to end. Speech becomes transcript, the agents detect a visual moment, pick a template, and fill it with the lecture's own content (Gemini). Formulas render on screen. Rendering for graphs and timelines, lecture notes, and saving to the account are next. See [Status](#status).
 
 ### Who it's for
 
@@ -44,8 +44,9 @@ Both groups use it on laptops, tablets and phones for 50–90 minute lectures. T
 - 🎙️ **Live transcript.** Speech-to-text runs through the browser, so only text is sent to our server.
 - 🧠 **Three-agent pipeline.** Detection decides *when* a visual belongs on screen, Information decides *what* kind, and Generation fills a validated template.
 - 🔁 **Updates instead of duplicates.** Follow-ups like "now shift it right" or "add 1991 to that" are detected as changes to the visual already on screen, not as new ones.
-- 🛡️ **Nothing unvalidated reaches the screen.** Every visual passes a zod schema and semantic checks (for example, LaTeX must parse in KaTeX) or it's dropped. The app never renders a best guess.
-- 🔌 **Works without API keys.** Each agent has an offline fallback. If the model is rate-limited mid-lecture, detection keeps working.
+- 🛡️ **Nothing unvalidated reaches the screen.** Every visual passes a zod schema and semantic checks or it's dropped. LaTeX must parse in KaTeX, and graph curves are parsed by a small safe grammar (no `eval`) and must have finite values on the axis.
+- 🤔 **Never guesses.** When the lecturer says something vague like "look at this curve here", the Generation Agent answers "not enough content" and shows nothing rather than inventing a visual.
+- 🔌 **Runs without API keys.** Detection and Information have offline fallbacks, and Generation shows a labeled demo visual. If the model is rate-limited mid-lecture, detection keeps working.
 - ♿ **Accessible by design.** Keyboard-only operation, screen-reader-friendly (only finalized text is announced), AAA text contrast, and no color-only meaning.
 
 ## Quick start
@@ -65,12 +66,13 @@ Open the printed `localhost` URL, press **Start listening**, and allow the micro
 npm run demo:detection -- demo/lecture-demo.txt --speed 0
 ```
 
-**Optional model keys.** Without them, every stage uses its offline fallback.
+**Optional model keys.** Without them, every stage uses its offline fallback; for Generation that's a labeled demo visual.
 
 | Variable | Used by | Where |
 |---|---|---|
-| `GEMINI_API_KEY` | Detection Agent | `src/detection/.env` (copy `src/detection/.env.example`) |
-| `ANTHROPIC_API_KEY` | Information Agent | environment |
+| `GEMINI_API_KEY` | Detection and Generation agents | `src/detection/.env` (copy `src/detection/.env.example`) or the server environment |
+| `GENERATION_MODEL` | Generation Agent (optional model override) | server environment |
+| `ANTHROPIC_API_KEY` | Information Agent | server environment |
 
 Keys live in environment variables only, never in code.
 
@@ -95,7 +97,7 @@ Keys live in environment variables only, never in code.
 | **Detection Agent** | Watches a rolling window of the transcript and decides *when* a visual should appear. A regex prefilter skips small talk cheaply, and a classifier makes the call. | Gemini (`gemini-3.5-flash-lite`) with an offline rules classifier as the fallback. `src/detection/` |
 | **Information Agent** | Picks the subject, the template, static or dynamic, and whether to create a new visual or update one already shown. | Claude with an offline heuristic fallback. `src/features/pipeline/information/` |
 | **Templates** | The catalog the Information Agent chooses from: math formulas (LaTeX), math graphs, econ graphs and history timelines. | zod payload schemas plus `validateTemplatePayload`. `src/features/pipeline/templates/` |
-| **Generation Agent** | Fits the lecture content into the chosen template and returns the visual plus lecture notes. | Interface plus a demo placeholder. `src/features/pipeline/generation/` |
+| **Generation Agent** | Fits the lecture content into the chosen template, or answers "insufficient" when the transcript doesn't say enough. For an update it returns the whole revised visual. | Gemini (2.5 s timeout), with a labeled demo placeholder when no key is set. `src/features/pipeline/generation/` |
 | **Pipeline server** | One WebSocket per session: transcript in, validated visuals out. | `server/`, protocol in `src/features/protocol/` |
 
 **Protocol.** The page opens one WebSocket at `/ws` on its own origin. It sends `session.start` and `transcript.segment`, and receives `session.status`, `visual.upsert` and `visual.retract`. Every server event carries an increasing `seq`. After a dropped connection the page reconnects with the last `seq` it applied, and the server replays what it missed. The client never sees intermediate agent decisions, only finished, validated visuals. To watch the traffic, open DevTools → Network → WS → `ws`.
@@ -126,7 +128,7 @@ This is an early-stage project, built for the Convergent TX DAM program, fall 20
 | Templates (formula, math graph, econ graph, timeline) | ✅ Working and seeded in the database |
 | Pipeline server and WebSocket protocol | ✅ Working |
 | Database: accounts, classes, sessions, visuals, notes, usage | ✅ Schema and tests done; saving from a live session isn't wired up yet |
-| Generation Agent | 🚧 Interface plus a demo placeholder (a fixed example per template, labeled on screen) |
+| Generation Agent | ✅ Working with Gemini; without a key, a labeled demo placeholder. Lecture notes not yet |
 | Rendering graph and timeline visuals | 🚧 Not started; formulas render (TEC-20) |
 | Browsing past lectures | 📋 Planned |
 
@@ -187,7 +189,7 @@ src/
     pipeline/         server-side pipeline, pure TypeScript
       templates/      template catalog, zod payload schemas, validateTemplatePayload
       information/    Information Agent (model + offline heuristic)
-      generation/     Generation Agent interface + demo placeholder
+      generation/     Generation Agent (Gemini) + demo placeholder
   detection/          Detection Agent: window, prefilter, classifiers, eval, demos
 server/               Node pipeline server and WebSocket endpoint
 supabase/             migrations, database tests, Edge Functions
@@ -213,7 +215,7 @@ The database runs locally through the Supabase CLI, which needs Docker Desktop r
 
 ### Deployment
 
-One Render Web Service hosts both the page and the socket ([render.yaml](render.yaml)). In the Render dashboard choose **New → Blueprint** and pick this repo. Add `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in the dashboard for the model-backed agents. The free plan sleeps after 15 minutes idle, so the first visit takes about a minute to wake it.
+One Render Web Service hosts both the page and the socket ([render.yaml](render.yaml)). In the Render dashboard choose **New → Blueprint** and pick this repo. Add `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` in the dashboard for the model-backed agents. The free plan sleeps after 15 minutes idle, so the first visit takes about a minute to wake it.
 
 ## Documentation
 

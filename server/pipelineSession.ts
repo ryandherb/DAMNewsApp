@@ -162,7 +162,10 @@ export function createPipelineSession(
     if (!decision.ok) return outcome({ stage: "information", result: decision.error.kind }, "no visual");
     const { templateId, target } = decision.value;
 
-    let generated = await deps.generation.generate({ decision: decision.value, context }, abort.signal);
+    // On update, hand over the current content so the agent returns the whole payload.
+    const current = target.action === "update" ? visuals.get(target.visualId)?.visual.filled : undefined;
+    const input = { decision: decision.value, context, ...(current ? { existing: current } : {}) };
+    let generated = await deps.generation.generate(input, abort.signal);
     if (!generated.ok) return outcome({ stage: "generation", result: generated.error.kind }, "no visual");
     let checked = validateTemplatePayload(templateId, generated.value.payload);
     if (!checked.ok) {
@@ -170,7 +173,7 @@ export function createPipelineSession(
       // so only the count is logged.
       log.warn({ signalId: signal.id, stage: "validate", layer: checked.error.layer, issues: checked.error.issues.length }, "repairing");
       const repair = { issues: checked.error.issues };
-      generated = await deps.generation.generate({ decision: decision.value, context, repair }, abort.signal);
+      generated = await deps.generation.generate({ ...input, repair }, abort.signal);
       if (!generated.ok) return outcome({ stage: "generation", result: generated.error.kind }, "no visual");
       checked = validateTemplatePayload(templateId, generated.value.payload);
       if (!checked.ok) return outcome({ stage: "validate", result: "dropped", layer: checked.error.layer }, "no visual");
