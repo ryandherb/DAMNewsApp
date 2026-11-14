@@ -108,6 +108,8 @@ Current features:
 - `features/speech/`: `useSpeechRecognition.ts`, the Web Speech API hook (auto-restart when Chrome ends a session).
 - `features/transcript/`: `transcript.ts`, pure logic that merges recognition results into timestamped segments.
 - `features/highlights/`: key-phrase tagging. `utils/` holds the taggers (`tagPhrases`, `formulaTagger`, `termTagger`, `mergeSpans`); `components/HighlightedText.tsx` marks spans; `types.ts` holds shared span types.
+- `features/display/`: the student's fonts and sizes per region (transcript, chalkboard, interface), the resizable chalkboard split, and the Display panel.
+- `features/classes/`: classes the student files lectures under (local store shaped like the `classes` table) and the add-class form. Pages: `pages/Dashboard.tsx` (class cards, after sign-in) and `pages/Home.tsx` (one class's lecture, at `/class/:classId`).
 - `features/visuals/`: prototype visual stage. `visualsState.ts` (reducer + selectors), `sampleVisuals.ts`, and `components/` (`VisualStage`, `VisualFigure`).
 
 Rules:
