@@ -34,7 +34,7 @@ export interface LlmClassifierOptions {
   onUsage?: (record: LlmUsageRecord) => void;
 }
 
-const promptPath = (): string => fileURLToPath(new URL("./prompts/classify.v2.md", import.meta.url).href);
+const promptPath = (): string => fileURLToPath(new URL("./prompts/classify.v3.md", import.meta.url).href);
 
 /** Short content hash of the prompt file; part of the eval cache key. */
 export function promptVersion(): string {

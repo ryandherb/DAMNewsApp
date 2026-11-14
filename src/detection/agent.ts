@@ -73,6 +73,8 @@ const MAX_PRIOR_SIGNALS = 3;
 /** ...that ended within this much lecture time of the current window. */
 const PRIOR_SIGNAL_WINDOW_MS = 60_000;
 const MAX_KEYWORDS = 6;
+// Long enough for a whole spoken formula ("x equals negative b plus or minus ... over two a").
+const MAX_KEYWORD_LENGTH = 200;
 
 // Verbs that signal the lecturer is modifying something already shown. During cooldown, only a
 // chunk with one of these (and a prior signal to modify) is worth a classifier call, because a
@@ -92,7 +94,7 @@ function uniqueKeywords(candidates: readonly string[], windowText: string): stri
   for (const raw of candidates) {
     const word = raw.trim();
     const key = word.toLowerCase();
-    if (word === "" || word.length > 100 || seen.has(key) || !haystack.includes(key)) continue;
+    if (word === "" || word.length > MAX_KEYWORD_LENGTH || seen.has(key) || !haystack.includes(key)) continue;
     seen.add(key);
     out.push(word);
     if (out.length === MAX_KEYWORDS) break;
