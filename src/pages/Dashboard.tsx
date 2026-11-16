@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, LogOut, Mic, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowRight, Mic, Plus, Star, Trash2 } from "lucide-react";
+import { SignOutButton } from "@/features/auth";
 import { useClasses } from "@/features/classes/useClasses";
 import { SUBJECTS, newClassId, type ClassInfo } from "@/features/classes/classes";
 import { AddClassForm } from "@/features/classes/components/AddClassForm";
 import { loadClassVisuals, removeClassVisuals } from "@/features/visuals/visualsStorage";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -111,10 +112,7 @@ export default function Dashboard() {
           <p className="m-0 text-[1.5625rem] leading-none font-bold tracking-[-0.025em]">Lecture Transcription</p>
         </div>
         <div className="flex items-center gap-1.5">
-          <Link to="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            <LogOut aria-hidden="true" />
-            Sign out
-          </Link>
+          <SignOutButton />
         </div>
       </header>
 
