@@ -53,7 +53,9 @@ export type VisualsAction =
   | { type: "select"; id: string }
   | { type: "follow-latest" }
   | { type: "step"; delta: 1 | -1 }
-  | { type: "toggle-pin"; id: string };
+  | { type: "toggle-pin"; id: string }
+  /** Earlier lectures' figures, loaded after the page opened. Live figures already here win. */
+  | { type: "restore"; visuals: PrototypeVisual[]; pinned: string[] };
 
 export const emptyVisuals: VisualsState = {
   byId: {},
@@ -103,6 +105,17 @@ export function visualsReducer(state: VisualsState, action: VisualsAction): Visu
           ? state.pinned.filter((id) => id !== action.id)
           : [...state.pinned, action.id],
       };
+    case "restore": {
+      const byId = { ...state.byId };
+      const earlier: string[] = [];
+      for (const visual of action.visuals) {
+        if (visual.id in state.byId) continue;
+        byId[visual.id] = visual;
+        earlier.push(visual.id);
+      }
+      const pinned = [...state.pinned, ...action.pinned.filter((id) => id in byId && !state.pinned.includes(id))];
+      return { ...state, byId, order: [...earlier, ...state.order], pinned };
+    }
     default:
       return assertNever(action);
   }

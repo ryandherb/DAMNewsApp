@@ -21,6 +21,18 @@ export interface LiveStatus {
   pipeline: PipelineInfo | null;
   /** User-facing reason when the connection won't come back by itself. */
   problem: string | null;
+  /** Whether the server is saving this lecture to the class; null when it has no database. */
+  saving: boolean | null;
+  /** Why it isn't saving, in words the student can act on. */
+  savingNote: string | null;
+}
+
+/** Who is listening and to which class, so the server can save the lecture. */
+export interface LiveCredentials {
+  /** Supabase access token. */
+  token: string;
+  /** classes.id the lecture belongs to. */
+  classId: string;
 }
 
 /** The parts of the browser WebSocket this uses, so tests can pass a fake. */
@@ -44,6 +56,11 @@ export interface LiveConnectionOptions {
   random?: () => number;
   /** Segments kept while disconnected; oldest dropped beyond this. Default 200. */
   maxQueue?: number;
+  /**
+   * Read on every (re)connect, so a refreshed token is used. Return null to stay
+   * anonymous: the pipeline still runs, but nothing is saved.
+   */
+  credentials?: () => LiveCredentials | null;
 }
 
 export interface LiveConnection {
@@ -82,7 +99,7 @@ export function createLiveConnection(options: LiveConnectionOptions): LiveConnec
   let attempts = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let stopped = false;
-  let status: LiveStatus = { connection: "connecting", pipeline: null, problem: null };
+  let status: LiveStatus = { connection: "connecting", pipeline: null, problem: null, saving: null, savingNote: null };
 
   function setStatus(next: Partial<LiveStatus>): void {
     status = { ...status, ...next };
@@ -106,6 +123,7 @@ export function createLiveConnection(options: LiveConnectionOptions): LiveConnec
         // TODO: real recording-policy acknowledgment UI. The server refuses without it.
         policyAck: true,
         ...(lastSeq > 0 ? { resumeFromSeq: lastSeq } : {}),
+        ...(options.credentials?.() ?? {}),
       } satisfies ClientMessage));
       started = true;
       const pending = queue;
@@ -126,7 +144,13 @@ export function createLiveConnection(options: LiveConnectionOptions): LiveConnec
           lastSeq = message.resumed ? Math.max(lastSeq, message.seq) : message.seq;
           if (message.state === "ready") {
             attempts = 0;
-            setStatus({ connection: "live", pipeline: message.pipeline ?? null, problem: null });
+            setStatus({
+              connection: "live",
+              pipeline: message.pipeline ?? null,
+              problem: null,
+              saving: message.saving ?? null,
+              savingNote: message.saving === false ? (message.detail ?? null) : null,
+            });
           } else {
             setStatus({ problem: message.detail ?? "The live server reported a problem." });
           }

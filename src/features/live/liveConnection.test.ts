@@ -204,3 +204,37 @@ describe("toPrototypeVisual", () => {
     expect(toPrototypeVisual(timeline)).toMatchObject({ kind: "timeline", description: "Timeline: 1914, Start; then 1918, End." });
   });
 });
+
+describe("saving the lecture", () => {
+  it("sends the login and class with session.start, read fresh on each connect, and reports saving", () => {
+    let token = "first-token";
+    const statuses: LiveStatus[] = [];
+    createLiveConnection({
+      url: "ws://test/ws",
+      onVisual: () => {},
+      onRetract: () => {},
+      onStatus: (s) => statuses.push(s),
+      createSocket: (url) => new FakeSocket(url),
+      random: () => 1,
+      credentials: () => ({ token, classId: "c1000000-0000-4000-8000-000000000000" }),
+    });
+    latest().open();
+    expect(latest().sent[0]).toMatchObject({ token: "first-token", classId: "c1000000-0000-4000-8000-000000000000" });
+
+    latest().receive({ ...ready(1), saving: false, detail: "Not saving: sign in again to save this lecture." });
+    expect(statuses.at(-1)).toMatchObject({ saving: false, savingNote: "Not saving: sign in again to save this lecture." });
+
+    token = "refreshed-token";
+    latest().drop();
+    vi.advanceTimersByTime(20_000);
+    latest().open();
+    expect(latest().sent[0]).toMatchObject({ token: "refreshed-token" });
+  });
+
+  it("stays anonymous without credentials", () => {
+    setup();
+    latest().open();
+    expect(latest().sent[0]).not.toHaveProperty("token");
+    expect(latest().sent[0]).not.toHaveProperty("classId");
+  });
+});

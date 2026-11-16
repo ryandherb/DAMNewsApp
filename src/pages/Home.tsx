@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronsDown,
@@ -17,8 +17,8 @@ import {
 import { useSpeechRecognition } from "@/features/speech/useSpeechRecognition";
 import { TranscriptText } from "@/features/highlights/components/HighlightedText";
 import { VisualStage } from "@/features/visuals/components/VisualStage";
-import { visualsReducer } from "@/features/visuals/visualsState";
-import { loadClassVisuals, saveClassVisuals } from "@/features/visuals/visualsStorage";
+import { emptyVisuals, visualsReducer, type VisualsAction } from "@/features/visuals/visualsState";
+import { useData } from "@/features/saved/dataContext";
 import { useLiveSession } from "@/features/live/useLiveSession";
 import type { Connection } from "@/features/live/liveConnection";
 import { DetectionLegend, DetectionSignals, DetectionText, useDetection } from "@/detection";
@@ -135,9 +135,16 @@ const CONNECTION_ICONS: Record<Connection, typeof Wifi> = {
 export function Home() {
   const { classId = "" } = useParams();
   // This class's figures and favorites, saved as they change (Visual data only).
-  const [visuals, dispatchVisuals] = useReducer(visualsReducer, classId, loadClassVisuals);
+  const data = useData();
+  const [visuals, dispatchVisuals] = useReducer(
+    visualsReducer,
+    classId,
+    (id) => data.visuals.initial?.(id) ?? emptyVisuals,
+  );
   // Transcript goes to the pipeline server; validated visuals come back onto the board.
-  const live = useLiveSession(dispatchVisuals);
+  // With a signed-in student, the server saves this lecture and its figures to the class.
+  const credentials = useCallback(() => data.credentials(classId), [data, classId]);
+  const live = useLiveSession(dispatchVisuals, credentials);
   const {
     supported,
     status,
@@ -157,21 +164,62 @@ export function Home() {
   const [textSize, setTextSize] = useState(loadTextSize);
   const [highlights, setHighlights] = useState(loadHighlights);
   const display = useDisplaySettings();
-  const classes = useClasses();
-  const currentClass = classes.state.classes.find((c) => c.id === classId);
+  const classes = useClasses(data.classes);
+  const currentClass = classes.classes.find((c) => c.id === classId);
+  const [savedError, setSavedError] = useState<string | null>(null);
   const deskRef = useRef<HTMLElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   // Ref for the scroll handler's hot path; state so the "Jump to newest" button renders.
   const followLatest = useRef(true);
   const [following, setFollowing] = useState(true);
 
-  useEffect(() => saveClassVisuals(classId, visuals), [classId, visuals]);
+  // Device storage keeps the whole board after every change; the database is written
+  // by the server instead (figures) and by setFavorite (stars).
+  useEffect(() => data.visuals.persist?.(classId, visuals), [data.visuals, classId, visuals]);
+
+  // Earlier lectures' figures and favorites, from the database.
+  useEffect(() => {
+    const load = data.visuals.load;
+    if (!load) return;
+    let cancelled = false;
+    void load(classId).then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        dispatchVisuals({ type: "restore", visuals: result.value.visuals, pinned: result.value.favorites });
+      } else {
+        setSavedError(result.error);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [data.visuals, classId]);
+
+  // Starring a figure updates the board at once, then the account; undone if that fails.
+  const pinnedRef = useRef(visuals.pinned);
+  useEffect(() => {
+    pinnedRef.current = visuals.pinned;
+  }, [visuals.pinned]);
+  const stageDispatch = useCallback(
+    (action: VisualsAction) => {
+      dispatchVisuals(action);
+      const setFavorite = data.visuals.setFavorite;
+      if (action.type !== "toggle-pin" || !setFavorite) return;
+      const favorite = !pinnedRef.current.includes(action.id);
+      void setFavorite(action.id, favorite).then((result) => {
+        if (result.ok) return;
+        dispatchVisuals({ type: "toggle-pin", id: action.id });
+        setSavedError(result.error);
+      });
+    },
+    [data.visuals],
+  );
 
   // The dashboard marks this class as the one opened last.
-  const { dispatch: dispatchClasses } = classes;
+  const { markOpened } = classes;
   useEffect(() => {
-    if (currentClass) dispatchClasses({ type: "select", id: currentClass.id });
-  }, [currentClass, dispatchClasses]);
+    if (currentClass) markOpened(currentClass.id);
+  }, [currentClass, markOpened]);
 
   useEffect(() => {
     try {
@@ -228,6 +276,15 @@ export function Home() {
   }
 
   // An unknown or deleted class goes back to the dashboard to choose again.
+  if (classes.status === "loading") {
+    return (
+      <div className="modern grid h-svh place-items-center">
+        <p role="status" className="m-0 text-muted-foreground">
+          Loading class…
+        </p>
+      </div>
+    );
+  }
   if (!currentClass) return <Navigate to="/dashboard" replace />;
   const classMeta = [SUBJECTS[currentClass.subject], currentClass.term].filter(Boolean).join(" · ");
 
@@ -378,6 +435,18 @@ export function Home() {
         </div>
       )}
 
+      {(savedError || (data.classes.kind === "database" && live.saving === false && live.savingNote)) && (
+        <div className="px-4 pt-4">
+          <p
+            role="status"
+            className="m-0 flex items-center gap-3 rounded-lg border border-input bg-card px-4 py-3 text-sm"
+          >
+            <TriangleAlert className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+            {savedError ?? live.savingNote}
+          </p>
+        </div>
+      )}
+
       {detection.error && (
         <div className="px-4 pt-4">
           <p
@@ -398,7 +467,7 @@ export function Home() {
       >
         <VisualStage
           state={visuals}
-          dispatch={dispatchVisuals}
+          dispatch={stageDispatch}
           aside={
             detect ? (
               <DetectionSignals signals={detection.signals} classifier={detection.classifier} />

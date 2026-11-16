@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, LogOut, Mic, Plus, Star, Trash2 } from "lucide-react";
 import { useClasses } from "@/features/classes/useClasses";
-import { SUBJECTS, newClassId, type ClassInfo } from "@/features/classes/classes";
+import { SUBJECTS, type ClassInfo } from "@/features/classes/classes";
 import { AddClassForm } from "@/features/classes/components/AddClassForm";
-import { loadClassVisuals, removeClassVisuals } from "@/features/visuals/visualsStorage";
+import { removeClassVisuals } from "@/features/visuals/visualsStorage";
+import { useData } from "@/features/saved/dataContext";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 function plural(n: number, word: string) {
@@ -65,7 +66,7 @@ function ClassCard({ info, figures, favorites, lastOpened, canDelete, onOpen, on
         <div className="absolute top-2 right-2">
           {confirming ? (
             <Button variant="destructive" size="sm" onClick={onDelete} onBlur={() => setConfirming(false)} autoFocus>
-              Delete class
+              Delete class and its figures
             </Button>
           ) : (
             <Button
@@ -85,21 +86,27 @@ function ClassCard({ info, figures, favorites, lastOpened, canDelete, onOpen, on
   );
 }
 
-export default function Dashboard() {
-  const { state, dispatch } = useClasses();
-  const [adding, setAdding] = useState(false);
+type Counts = Record<string, { figures: number; favorites: number }>;
 
-  // Counts come from each class's saved figures (Visual data only, never transcripts).
-  const counts = useMemo(
-    () =>
-      Object.fromEntries(
-        state.classes.map((c) => {
-          const v = loadClassVisuals(c.id);
-          return [c.id, { figures: v.order.length, favorites: v.pinned.length }];
-        }),
-      ),
-    [state.classes],
-  );
+export default function Dashboard() {
+  const data = useData();
+  const classes = useClasses(data.classes);
+  const [adding, setAdding] = useState(false);
+  const ids = classes.classes.map((c) => c.id);
+  const idsKey = ids.join(",");
+
+  // Counts of each class's saved figures (Visual data only, never transcripts).
+  const [counts, setCounts] = useState<Counts>(() => data.visuals.countsNow?.(ids) ?? {});
+  useEffect(() => {
+    let cancelled = false;
+    const list = idsKey ? idsKey.split(",") : [];
+    void data.visuals.counts(list).then((result) => {
+      if (!cancelled && result.ok) setCounts(result.value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [data.visuals, idsKey]);
 
   return (
     <div className="modern min-h-svh">
@@ -129,35 +136,49 @@ export default function Dashboard() {
           )}
         </div>
 
+        {classes.error && (
+          <p role="alert" className="m-0 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm">
+            {classes.error}
+          </p>
+        )}
+
         {adding && (
           <section aria-label="Add a class" className="rounded-xl border bg-card p-5 shadow-paper sm:max-w-xl">
             <AddClassForm
-              onAdd={(name, subject, term) => {
-                dispatch({ type: "add", id: newClassId(), name, subject, term });
-                setAdding(false);
+              onAdd={async (name, subject, term) => {
+                if (await classes.add({ name, subject, term })) setAdding(false);
               }}
               onCancel={() => setAdding(false)}
             />
           </section>
         )}
 
-        <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {state.classes.map((info) => (
-            <ClassCard
-              key={info.id}
-              info={info}
-              figures={counts[info.id]?.figures ?? 0}
-              favorites={counts[info.id]?.favorites ?? 0}
-              lastOpened={info.id === state.activeId && state.classes.length > 1}
-              canDelete={state.classes.length > 1}
-              onOpen={() => dispatch({ type: "select", id: info.id })}
-              onDelete={() => {
-                dispatch({ type: "remove", id: info.id });
-                removeClassVisuals(info.id);
-              }}
-            />
-          ))}
-        </ul>
+        {classes.status === "loading" ? (
+          <p role="status" className="m-0 text-muted-foreground">
+            Loading your classes…
+          </p>
+        ) : classes.status === "ready" && classes.classes.length === 0 ? (
+          <p className="m-0 text-muted-foreground">No classes yet.</p>
+        ) : (
+          <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {classes.classes.map((info) => (
+              <ClassCard
+                key={info.id}
+                info={info}
+                figures={counts[info.id]?.figures ?? 0}
+                favorites={counts[info.id]?.favorites ?? 0}
+                lastOpened={info.id === classes.lastOpenedId && classes.classes.length > 1}
+                canDelete={classes.canDelete}
+                onOpen={() => classes.markOpened(info.id)}
+                onDelete={async () => {
+                  if ((await classes.remove(info.id)) && data.classes.kind === "device") {
+                    removeClassVisuals(info.id);
+                  }
+                }}
+              />
+            ))}
+          </ul>
+        )}
       </main>
     </div>
   );
