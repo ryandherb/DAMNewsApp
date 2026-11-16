@@ -45,6 +45,13 @@ export interface PipelineSessionOptions {
 
 export type SendEvent = (event: ServerEvent) => void;
 
+/** Watches a session's results, e.g. to save them. Never sees transcript text. */
+export interface SessionObserver {
+  onVisual(visual: LiveVisual): void;
+  /** The session closed; `lectureMs` is the end of the last transcript segment. */
+  onClose(lectureMs: number): void;
+}
+
 export interface PipelineSession {
   readonly id: string;
   /**
@@ -60,6 +67,10 @@ export interface PipelineSession {
   isExpired(): boolean;
   /** Abort in-flight model calls and stop. Idempotent. */
   close(): void;
+  /** Set once per session (e.g. the lecture recorder). Later calls are ignored. */
+  observe(observer: SessionObserver): boolean;
+  /** Send a fresh session.status, e.g. to say whether the lecture is being saved. */
+  announce(extra: { saving: boolean; detail?: string }): void;
 }
 
 interface StoredVisual {
@@ -88,6 +99,9 @@ export function createPipelineSession(
   let send: SendEvent | null = null;
   let detachedAt: number | null = clock();
   let closed = false;
+  let observer: SessionObserver | null = null;
+  let lastSegmentEndMs = 0;
+  let saving: { saving: boolean; detail?: string } | null = null;
 
   // Detection pushes run in order; at most one pipeline run at a time, and if
   // triggers pile up while one runs, only the newest is kept (it has the most
@@ -202,6 +216,7 @@ export function createPipelineSession(
     };
     visuals.set(visual.id, { visual, updatedAtMs: signal.endMs, contentHash });
     emit({ type: "visual.upsert", visual });
+    observer?.onVisual(visual);
     outcome({ stage: "done", result: existing ? "updated" : "created", visualId: visual.id, templateId }, "visual sent");
   }
 
@@ -213,7 +228,7 @@ export function createPipelineSession(
       detachedAt = null;
       for (const event of eventsSince(resumeFromSeq ?? 0)) nextSend(event);
       // Sent last, so it carries the newest seq.
-      nextSend(record({ type: "session.status", state: "ready", resumed, pipeline: deps.info }));
+      nextSend(record({ type: "session.status", state: "ready", resumed, pipeline: deps.info, ...(saving ?? {}) }));
       send = nextSend;
     },
 
@@ -228,6 +243,7 @@ export function createPipelineSession(
       // is append-only, so only the first version is used.
       if (seenSegments.has(segment.id)) return;
       seenSegments.add(segment.id);
+      lastSegmentEndMs = Math.max(lastSegmentEndMs, segment.endMs);
       const chunk = { sessionId: id, text: segment.text, startMs: segment.startMs, endMs: segment.endMs, isFinal: true };
       pushChain = pushChain.then(() => detection.push(chunk));
     },
@@ -250,6 +266,19 @@ export function createPipelineSession(
       pending = null;
       abort.abort();
       detection.close();
+      observer?.onClose(lastSegmentEndMs);
+    },
+
+    observe(next) {
+      if (observer !== null || closed) return false;
+      observer = next;
+      return true;
+    },
+
+    announce(extra) {
+      if (closed) return;
+      saving = extra;
+      emit({ type: "session.status", state: "ready", resumed: false, pipeline: deps.info, ...extra });
     },
   };
 }

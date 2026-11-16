@@ -39,8 +39,13 @@ export const SessionStartSchema = z.object({
   policyAck: z.literal(true),
   /** Last server `seq` this client applied, to resume after a reconnect. */
   resumeFromSeq: z.number().int().nonnegative().optional(),
-  /** Supabase access token. Not verified yet. */
+  /**
+   * Supabase access token. When the server has database keys, it verifies the token
+   * and, with `classId`, saves this lecture and its visuals to that class.
+   */
   token: z.string().min(1).max(4096).optional(),
+  /** The class (classes.id) this lecture belongs to. Only used with `token`. */
+  classId: z.uuid().optional(),
 });
 
 /**
@@ -113,6 +118,11 @@ export const ServerEventSchema = z.discriminatedUnion("type", [
     pipeline: PipelineInfoSchema.optional(),
     /** Short, user-safe reason when state is "error". */
     detail: z.string().max(200).optional(),
+    /**
+     * Whether this lecture's visuals are being saved to the student's class.
+     * Absent when the server has no database configured.
+     */
+    saving: z.boolean().optional(),
   }),
   z.object({ type: z.literal("visual.upsert"), seq, visual: LiveVisualSchema }),
   z.object({ type: z.literal("visual.retract"), seq, id: z.string().min(1).max(100) }),

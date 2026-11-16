@@ -26,6 +26,12 @@ const EnvSchema = z.object({
   DETECTION_MODEL: optionalString,
   /** Gemini model for the Generation Agent (uses GEMINI_API_KEY). Defaults to gemini-3.5-flash-lite. */
   GENERATION_MODEL: optionalString,
+  /** Database for saving lectures. Both this and a secret key are needed; without them nothing is saved. */
+  SUPABASE_URL: optionalString,
+  /** Supabase secret (service_role) key. Server only: never ship to the browser. */
+  SUPABASE_SECRET_KEY: optionalString,
+  /** Older name for the same key, still accepted. */
+  SUPABASE_SERVICE_ROLE_KEY: optionalString,
 });
 
 export type ServerConfig = z.infer<typeof EnvSchema>;

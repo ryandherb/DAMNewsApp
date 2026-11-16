@@ -5,6 +5,7 @@ import pino from "pino";
 import { createApp } from "./app";
 import { loadConfig } from "./config";
 import { createPipelineDeps } from "./pipelineFactory";
+import { createSupabaseLectureStore } from "./lectureStore";
 
 // Local secrets. Variables already in the environment (e.g. on Render) win.
 for (const file of [".env", "src/detection/.env"]) {
@@ -18,7 +19,11 @@ if (!config.ok) {
 }
 
 const logger = pino({ level: config.value.LOG_LEVEL });
-const app = createApp(config.value, createPipelineDeps(config.value, logger), logger);
+const secretKey = config.value.SUPABASE_SECRET_KEY ?? config.value.SUPABASE_SERVICE_ROLE_KEY;
+const store =
+  config.value.SUPABASE_URL && secretKey ? createSupabaseLectureStore(config.value.SUPABASE_URL, secretKey) : null;
+logger.info({ saving: store !== null }, store ? "lectures are saved to the database" : "no database keys: lectures are not saved");
+const app = createApp(config.value, createPipelineDeps(config.value, logger), logger, undefined, store);
 
 app.server.listen(config.value.PORT, config.value.HOST, () => {
   logger.info({ port: config.value.PORT }, "server listening");
