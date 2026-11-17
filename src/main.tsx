@@ -5,15 +5,18 @@ import "./index.css";
 import { BrowserRouter } from "react-router-dom";
 import { applyStoredSettings } from "./features/display/displaySettings";
 import { AuthProvider } from "./features/auth";
+import { AppDataProvider } from "./features/saved/AppDataProvider";
 
 applyStoredSettings();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AuthProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <AppDataProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </AppDataProvider>
     </AuthProvider>
   </StrictMode>,
 );

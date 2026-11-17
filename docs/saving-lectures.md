@@ -1,6 +1,6 @@
 # Saving classes, lectures, figures and favorites
 
-How the app keeps a student's work in the database, and the one step left to switch it on (connecting it to sign-in, TEC-46).
+How the app keeps a student's work in the database once they sign in.
 
 ## Who writes what
 
@@ -36,36 +36,18 @@ The database only lets the server create lectures and figures, so a student can'
 ## Running it
 
 - **Server.** Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env`. The older name `SUPABASE_SERVICE_ROLE_KEY` also works. Without them the server logs "lectures are not saved" and runs as before.
-- **Browser.** It needs Amruta's Supabase client and sign-in (TEC-46).
+- **Browser.** Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key) for the **same** project as the server. If the browser and server point at different projects, the server can't verify the student's login and won't save. Without these, sign-in is off and the app uses this browser's storage.
+- **Local or hosted.** The keys `npx supabase start` prints are the same default keys on every machine and only work with that local database (needs Docker). The hosted project has its own keys: Dashboard → Project Settings → API Keys.
+- **Migrations.** Run `npx supabase db push` against the hosted project so it has every table, including `visuals.is_favorite`.
 
-## Connecting it to sign-in (after TEC-46 merges)
+## How sign-in picks the data source
 
-The app reads its data source from `<DataProvider>`.
+`AppDataProvider` (`features/saved/AppDataProvider.tsx`) sits inside `AuthProvider` in `main.tsx`.
 
-- **Default:** `deviceData`, which uses this browser's storage. That's what you get today, and what tests and signed-out use get.
-- **After sign-in:** give it the student's account. In `main.tsx` (or inside `AuthProvider`), wrap the router like this:
+- **Signed in:** the student's account (`createDatabaseData`). It keeps the latest access token, which Supabase refreshes about hourly, and hands it to the live socket on each connect.
+- **Signed out, or Supabase not set up:** `deviceData`, this browser's storage. Tests get this too.
 
-```tsx
-import { DataProvider, deviceData } from "@/features/saved/dataContext";
-import { createDatabaseData } from "@/features/saved/databaseData";
-
-function AppDataProvider({ children }: { children: ReactNode }) {
-  const { session } = useAuth();                 // from features/auth (TEC-46)
-  const data = useMemo(
-    () =>
-      session
-        ? createDatabaseData(supabase, {          // the browser client from features/db/client.ts
-            userId: session.user.id,
-            getAccessToken: () => session.access_token,
-          })
-        : deviceData,
-    [session],
-  );
-  return <DataProvider value={data}>{children}</DataProvider>;
-}
-```
-
-That's the only wiring needed. The dashboard, the lecture page, the live socket and favorites all read from `useData()`.
+The dashboard, the lecture page, the live socket and favorites all read from `useData()`.
 
 ## Not done yet
 
