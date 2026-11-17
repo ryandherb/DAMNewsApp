@@ -114,6 +114,7 @@ fixtures/                        # test data, e.g. fixtures/phrases/cases.json
 Current features:
 
 - `features/speech/`: `useSpeechRecognition.ts`, the Web Speech API hook (auto-restart when Chrome ends a session).
+- `features/audio/`: microphone capture (`getUserMedia` + an `AudioWorklet`) into bounded ~2 s 16-bit PCM chunks. `audioCapture.ts` owns the mic outside React; `useAudioCapture.ts` wraps it and releases the mic on unmount. Not wired to the socket yet: streaming audio needs a protocol message and a server STT adapter.
 - `features/transcript/`: `transcript.ts`, pure logic that merges recognition results into timestamped segments.
 - `features/highlights/`: key-phrase tagging. `utils/` holds the taggers (`tagPhrases`, `formulaTagger`, `termTagger`, `mergeSpans`); `components/HighlightedText.tsx` marks spans; `types.ts` holds shared span types.
 - `features/display/`: the student's fonts and sizes per region (transcript, chalkboard, interface), the resizable chalkboard split, and the Display panel.
