@@ -116,7 +116,7 @@ export default function Dashboard() {
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
             <Mic className="size-4" aria-hidden="true" />
           </span>
-          <p className="m-0 text-[1.5625rem] leading-none font-bold tracking-[-0.025em]">Lecture Transcription</p>
+          <p className="m-0 text-[1.5625rem] leading-none font-bold tracking-[-0.025em]">Tangent</p>
         </div>
         <div className="flex items-center gap-1.5">
           <SignOutButton />
