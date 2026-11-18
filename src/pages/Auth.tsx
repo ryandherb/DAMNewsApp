@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { Mic, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
+import { TangentLogo, Wordmark } from "@/features/brand/TangentLogo";
 import { Button } from "@/components/ui/button";
 import { useAuth, type AuthClient, type AuthFailure } from "@/features/auth";
 
@@ -56,13 +57,11 @@ export default function Auth() {
                 className="w-full max-w-md overflow-hidden rounded-xl border bg-card shadow-paper"
                 aria-labelledby="auth-title"
             >
-                {/* A strip of chalkboard carrying the app's name. */}
-                <div className="chalkboard rounded-none border-x-0 border-t-0 px-6 py-5">
-                    <p className="m-0 flex items-center gap-2.5 text-xl font-bold tracking-[-0.02em] text-chalk">
-                        <span className="grid size-8 place-items-center rounded-full bg-chalk text-slate">
-                            <Mic className="size-4" aria-hidden="true" />
-                        </span>
-                        Tangent
+                {/* The app's name, set like the logo: ink on paper. */}
+                <div className="border-b bg-brand-paper px-6 py-5">
+                    <p className="m-0 flex items-center gap-3 text-[2.5rem] leading-none">
+                        <TangentLogo className="size-11" />
+                        <Wordmark />
                     </p>
                 </div>
 
