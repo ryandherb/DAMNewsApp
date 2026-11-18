@@ -110,9 +110,10 @@ export function responseSchemaFor(templateId: TemplateId): JsonSchema {
   return schema;
 }
 
-// Keywords Gemini's responseJsonSchema accepts. String length bounds and defaults are
-// dropped here; zod enforces them afterwards in validateTemplatePayload.
-const KEPT_KEYWORDS = new Set(["type", "properties", "required", "items", "enum", "minItems", "maxItems", "minimum", "maximum", "description", "anyOf"]);
+// Keywords sent to Gemini's responseJsonSchema. Length bounds (string and array) and
+// defaults are dropped: nested array limits make Gemini reject econ.graph with "too many
+// states". zod enforces every bound afterwards in validateTemplatePayload.
+const KEPT_KEYWORDS = new Set(["type", "properties", "required", "items", "enum", "minimum", "maximum", "description", "anyOf"]);
 
 /** Strips a JSON Schema down to the subset Gemini's structured output accepts. */
 export function toGeminiSchema(schema: unknown): JsonSchema {

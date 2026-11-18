@@ -135,6 +135,9 @@ describe("responseSchemaFor", () => {
     expect(text).not.toContain("$schema");
     expect(text).not.toContain("additionalProperties");
     expect(text).not.toContain('"default"');
+    // Nested array limits make Gemini reject econ.graph ("too many states"); zod enforces them instead.
+    expect(text).not.toContain("minItems");
+    expect(text).not.toContain("maxItems");
     expect(schema).toMatchObject({ type: "object", required: ["status"], properties: { status: { enum: ["ok", "insufficient"] } } });
     expect(schema.properties).toHaveProperty("payload.type", "object");
   });
