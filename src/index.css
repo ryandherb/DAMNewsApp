@@ -56,6 +56,13 @@
      themes. Yellow stays the brightest hue under every common colour-vision
      deficiency, so it reads as "on" for everyone (12.7:1 text); the darker edge
      outlines it on the light bar. */
+  /* Brand: the Tangent logo and wordmark only. */
+  --brand-ink: #1b2340;
+  --brand-paper: #f7f3ea;
+  --brand-teal: #2f7d78;
+  --brand-orange: #e2703a;
+  --font-wordmark: "Playfair Display", Georgia, "Times New Roman", serif;
+
   --toggle-hl: oklch(0.88 0.18 95);
   --toggle-hl-foreground: oklch(0.2 0.02 60);
   --toggle-hl-edge: oklch(0.55 0.12 85);
@@ -97,6 +104,8 @@
   --color-chalk-yellow: var(--chalk-yellow);
   --color-wood: var(--wood);
   --color-card-rule: var(--card-rule);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-paper: var(--brand-paper);
   --color-toggle-hl: var(--toggle-hl);
   --color-toggle-hl-foreground: var(--toggle-hl-foreground);
   --color-toggle-hl-edge: var(--toggle-hl-edge);
@@ -106,6 +115,7 @@
   --font-sans: var(--font-ui);
   --font-reading: var(--font-transcript);
   --font-chalk: var(--font-board);
+  --font-wordmark: var(--font-wordmark);
   --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
