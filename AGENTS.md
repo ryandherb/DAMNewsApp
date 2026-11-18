@@ -1,6 +1,6 @@
-# Visual Classroom Translation: Engineering Guide
+# Tangent: Engineering Guide
 
-Real-time system that listens to lecture audio and rebuilds the instructor's graphs, equations, tables, and flowcharts on the student's screen. This file covers how we build it. Stack: TypeScript, React, Node.
+Tangent is a real-time system that listens to lecture audio and rebuilds the instructor's graphs, equations, tables, and flowcharts on the student's screen. This file covers how we build it. Stack: TypeScript, React, Node.
 
 > Library and structure choices below are defaults. If the codebase diverges, the codebase wins; update this file.
 

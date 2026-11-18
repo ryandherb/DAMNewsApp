@@ -62,7 +62,7 @@ export default function Auth() {
                         <span className="grid size-8 place-items-center rounded-full bg-chalk text-slate">
                             <Mic className="size-4" aria-hidden="true" />
                         </span>
-                        Lecture Transcription
+                        Tangent
                     </p>
                 </div>
 
