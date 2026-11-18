@@ -40,6 +40,8 @@ export interface ModelGenerationAgentOptions {
   timeoutMs?: number;
 }
 
+export const DEFAULT_GENERATION_TIMEOUT_MS = 8000;
+
 /** What the model must answer: the payload, or an explicit "not enough to draw". */
 const EnvelopeSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("ok"), payload: z.record(z.string(), z.unknown()) }),
@@ -48,7 +50,9 @@ const EnvelopeSchema = z.discriminatedUnion("status", [
 
 export function createModelGenerationAgent(options: ModelGenerationAgentOptions): GenerationAgent {
   const { model, label } = options;
-  const timeoutMs = options.timeoutMs ?? 2500;
+  // Gemini usually answers in about 1 s but often takes 2.5–4 s on a slow network or a
+  // first request. A late figure beats none, so the cap is generous; latency is logged.
+  const timeoutMs = options.timeoutMs ?? DEFAULT_GENERATION_TIMEOUT_MS;
 
   return {
     label,
