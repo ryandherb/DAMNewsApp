@@ -35,6 +35,7 @@ export function createPipelineDeps(config: ServerConfig, logger: Logger): Pipeli
   const generation = config.GEMINI_API_KEY
     ? createModelGenerationAgent({
         label: `gemini (${generationModel})`,
+        ...(config.GENERATION_TIMEOUT_MS === undefined ? {} : { timeoutMs: config.GENERATION_TIMEOUT_MS }),
         model: createGeminiGenerationModel({
           apiKey: config.GEMINI_API_KEY,
           model: generationModel,

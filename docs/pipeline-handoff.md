@@ -81,10 +81,10 @@ When `target.action` is `"update"`, return the **whole** updated payload (for ex
 
 - `insufficient-content`: the transcript doesn't say enough to draw it ("look at this curve here"). The model answers this explicitly instead of guessing.
 - `invalid-output`: the model's reply wasn't the expected JSON envelope, or it refused or was truncated.
-- `model-unavailable`: timeout (2.5 s) or API error. No fallback to demo content mid-lecture.
+- `model-unavailable`: timeout (10 s by default, `GENERATION_TIMEOUT_MS`) or API error. No fallback to demo content mid-lecture.
 - `aborted`
 
-**The model agent** (`generation/modelAgent.ts`) asks for `{"status": "ok", "payload": …}` or `{"status": "insufficient"}`. The reply schema is derived from the template's zod schema (`responseSchemaFor`), so there's no hand-written copy. The prompt is versioned in `generation/prompt.v1.ts`. The agent only checks the envelope; the payload stays `unknown` until `validateTemplatePayload` passes.
+**The model agent** (`generation/modelAgent.ts`) asks for `{"status": "ok", "payload": …}` or `{"status": "insufficient"}`. The reply schema is derived from the template's zod schema (`responseSchemaFor`), so there's no hand-written copy. The prompt is versioned in `generation/prompt.v2.ts`. The agent only checks the envelope; the payload stays `unknown` until `validateTemplatePayload` passes.
 
 **Graph expressions** (`math.graph` curves) use a small grammar, parsed without `eval` by `templates/utils/expression.ts` (`compileExpression`): numbers, `x`, `+ - * / ^`, parentheses, implicit multiplication (`2x`, `3(x+1)`), `sin cos tan sqrt abs ln log exp`, `pi`, `e`. The graph renderer should sample curves with the same function.
 

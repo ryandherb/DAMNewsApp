@@ -26,6 +26,11 @@ const EnvSchema = z.object({
   DETECTION_MODEL: optionalString,
   /** Gemini model for the Generation Agent (uses GEMINI_API_KEY). Defaults to gemini-3.5-flash-lite. */
   GENERATION_MODEL: optionalString,
+  /** Per-call Generation Agent timeout in ms, 1000–60000. Defaults to 10 000. */
+  GENERATION_TIMEOUT_MS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(1000).max(60_000).optional(),
+  ),
 });
 
 export type ServerConfig = z.infer<typeof EnvSchema>;
