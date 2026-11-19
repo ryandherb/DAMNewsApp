@@ -46,8 +46,6 @@ export interface ModelGenerationAgentOptions {
   timeoutMs?: number;
 }
 
-export const DEFAULT_GENERATION_TIMEOUT_MS = 8000;
-
 /** What the model must answer: the payload, or an explicit "not enough to draw". */
 const EnvelopeSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("ok"), payload: z.record(z.string(), z.unknown()) }),
