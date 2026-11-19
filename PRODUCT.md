@@ -42,7 +42,7 @@ Captioning tools only give words. This product also turns spoken visual content 
 
 ## Brand Commitments
 
-- The on-screen name is "Lecture Transcription" until the team picks a name.
+- The app is called **Tangent** (team decision, 2026-11-17). Use that name on screen and in docs.
 - High contrast is binding: AAA-level text contrast, large type, and thick visible focus rings. The palette, type, and layout themselves may be redesigned.
 - Light only. There is no dark mode (the team removed it on 2026-11-14), whatever the device setting.
 

@@ -1,15 +1,29 @@
 import { useId, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Mic, TriangleAlert } from "lucide-react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { TriangleAlert } from "lucide-react";
+import { TangentLogo, Wordmark } from "@/features/brand/TangentLogo";
 import { Button } from "@/components/ui/button";
+import { useAuth, type AuthClient, type AuthFailure } from "@/features/auth";
 
-// TODO: Replace with real auth against the backend. Until then these are the
-// only credentials that sign in, and the only email sign-up treats as taken.
-const DEMO_EMAIL = "user@example.com";
-const DEMO_PASSWORD = "password";
+// Matches the minimum password length set for Supabase Auth (supabase/config.toml).
 const MIN_PASSWORD_LENGTH = 8;
 
 type Mode = "sign-in" | "sign-up";
+
+/** Which inputs an error is about, so only those are marked invalid. */
+type ErrorField = "email" | "both" | "none";
+
+function errorField(kind: AuthFailure["kind"]): ErrorField {
+    switch (kind) {
+        case "invalid-credentials":
+            return "both";
+        case "email-taken":
+        case "email-not-confirmed":
+            return "email";
+        default:
+            return "none";
+    }
+}
 
 const copy = {
     "sign-in": {
@@ -32,7 +46,10 @@ const inputClass =
 export default function Auth() {
     const [mode, setMode] = useState<Mode>("sign-in");
     const navigate = useNavigate();
+    const { state, client } = useAuth();
     const text = copy[mode];
+
+    if (state.status === "signed-in") return <Navigate to="/dashboard" replace />;
 
     return (
         <main className="modern grid min-h-svh place-items-center p-4">
@@ -40,13 +57,11 @@ export default function Auth() {
                 className="w-full max-w-md overflow-hidden rounded-xl border bg-card shadow-paper"
                 aria-labelledby="auth-title"
             >
-                {/* A strip of chalkboard carrying the app's name. */}
-                <div className="chalkboard rounded-none border-x-0 border-t-0 px-6 py-5">
-                    <p className="m-0 flex items-center gap-2.5 text-xl font-bold tracking-[-0.02em] text-chalk">
-                        <span className="grid size-8 place-items-center rounded-full bg-chalk text-slate">
-                            <Mic className="size-4" aria-hidden="true" />
-                        </span>
-                        Lecture Transcription
+                {/* The app's name, set like the logo: ink on paper. */}
+                <div className="border-b bg-brand-paper px-6 py-5">
+                    <p className="m-0 flex items-center gap-3 text-[2.5rem] leading-none">
+                        <TangentLogo className="size-11" />
+                        <Wordmark />
                     </p>
                 </div>
 
@@ -55,8 +70,12 @@ export default function Auth() {
                         {text.title}
                     </h1>
 
-                    {/* key resets fields and errors when switching modes */}
-                    <AuthForm key={mode} mode={mode} onSuccess={() => navigate("/dashboard")} />
+                    {client ? (
+                        // key resets fields and errors when switching modes
+                        <AuthForm key={mode} mode={mode} client={client} onSuccess={() => navigate("/dashboard")} />
+                    ) : (
+                        <AuthUnavailable />
+                    )}
 
                     <p className="m-0 border-t pt-4 text-sm text-muted-foreground">
                         {text.switchPrompt}{" "}
@@ -74,43 +93,74 @@ export default function Auth() {
     );
 }
 
+/** Shown when Supabase isn't configured (no VITE_SUPABASE_* values). */
+function AuthUnavailable() {
+    return (
+        <div className="flex flex-col gap-3">
+            <p
+                role="alert"
+                className="m-0 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm"
+            >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                Sign-in isn't set up on this copy of the app.
+            </p>
+            {import.meta.env.DEV && (
+                <p className="m-0 text-sm text-muted-foreground">
+                    Set <code className="font-mono text-foreground">VITE_SUPABASE_URL</code> and{" "}
+                    <code className="font-mono text-foreground">VITE_SUPABASE_ANON_KEY</code> in .env, or{" "}
+                    <Link to="/dashboard" className="font-semibold text-primary underline underline-offset-4">
+                        continue without signing in
+                    </Link>{" "}
+                    (development only).
+                </p>
+            )}
+        </div>
+    );
+}
+
 interface AuthFormProps {
     mode: Mode;
+    client: AuthClient;
     onSuccess: () => void;
 }
 
-function AuthForm({ mode, onSuccess }: AuthFormProps) {
+function AuthForm({ mode, client, onSuccess }: AuthFormProps) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
-    const [error, setError] = useState<{ message: string; field: "email" | "both" } | null>(null);
+    const [error, setError] = useState<{ message: string; field: ErrorField } | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
     const id = useId();
     const isSignUp = mode === "sign-up";
     const errorId = `${id}-error`;
 
-    const submit = () => {
+    const submit = async () => {
         const normalizedEmail = email.trim().toLowerCase();
+        setError(null);
+        setNotice(null);
+        setSubmitting(true);
 
         if (isSignUp) {
-            if (normalizedEmail === DEMO_EMAIL) {
-                setError({
-                    message: "An account with that email already exists. Try signing in instead.",
-                    field: "email",
-                });
-                return;
+            const result = await client.signUp(normalizedEmail, password);
+            setSubmitting(false);
+            if (!result.ok) {
+                setError({ message: result.error.message, field: errorField(result.error.kind) });
+            } else if (result.value.kind === "confirm-email") {
+                setNotice("Check your email for a confirmation link, then sign in.");
+            } else {
+                onSuccess();
             }
-            onSuccess();
             return;
         }
 
-        if (normalizedEmail === DEMO_EMAIL && password === DEMO_PASSWORD) {
-            onSuccess();
-        } else {
-            setError({ message: "Incorrect email or password. Please try again.", field: "both" });
-        }
+        const result = await client.signIn(normalizedEmail, password);
+        setSubmitting(false);
+        if (result.ok) onSuccess();
+        else setError({ message: result.error.message, field: errorField(result.error.kind) });
     };
 
-    const emailInvalid = error !== null;
+    const emailInvalid = error?.field === "email" || error?.field === "both";
     const passwordInvalid = error?.field === "both";
     const passwordHintId = isSignUp ? `${id}-password-hint` : undefined;
 
@@ -119,7 +169,7 @@ function AuthForm({ mode, onSuccess }: AuthFormProps) {
             className="flex flex-col gap-4"
             onSubmit={(e) => {
                 e.preventDefault();
-                submit();
+                void submit();
             }}
         >
             {error && (
@@ -130,6 +180,11 @@ function AuthForm({ mode, onSuccess }: AuthFormProps) {
                 >
                     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
                     {error.message}
+                </p>
+            )}
+            {notice && (
+                <p role="status" className="m-0 rounded-lg border bg-secondary px-3.5 py-2.5 text-sm">
+                    {notice}
                 </p>
             )}
 
@@ -189,16 +244,9 @@ function AuthForm({ mode, onSuccess }: AuthFormProps) {
                 )}
             </div>
 
-            <Button type="submit" size="lg" className="mt-1 h-11 text-base">
-                {copy[mode].submit}
+            <Button type="submit" size="lg" className="mt-1 h-11 text-base" disabled={submitting}>
+                {submitting ? (isSignUp ? "Creating account…" : "Signing in…") : copy[mode].submit}
             </Button>
-
-            {!isSignUp && (
-                <p className="m-0 text-center text-sm text-muted-foreground">
-                    Demo account: <code className="font-mono text-foreground">{DEMO_EMAIL}</code> /{" "}
-                    <code className="font-mono text-foreground">{DEMO_PASSWORD}</code>
-                </p>
-            )}
         </form>
     );
 }

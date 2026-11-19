@@ -1,6 +1,6 @@
 <div align="center">
 
-# Lecture Transcription
+# Tangent
 
 **Live captions that also rebuild what the lecturer draws on the board.**
 
@@ -23,7 +23,7 @@ In a 300-seat lecture hall, a deaf or hard-of-hearing student gets the words thr
 
 ## What it does
 
-Lecture Transcription listens to the lecture and does two things live:
+Tangent listens to the lecture and does two things live:
 
 1. **Shows a running transcript** in large, high-contrast text that the student controls (their choice of font and size, key phrases marked).
 2. **Turns spoken visual content back into the visual.** When the lecturer says *"x equals negative b plus or minus the square root of b squared minus 4ac, all over 2a"*, the student sees the rendered quadratic formula. When they say *"now shift the demand curve to the right"*, the graph that's already on screen updates instead of a duplicate appearing.

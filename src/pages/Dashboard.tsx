@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, LogOut, Mic, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowRight, Plus, Star, Trash2 } from "lucide-react";
+import { TangentLogo, Wordmark } from "@/features/brand/TangentLogo";
+import { SignOutButton } from "@/features/auth";
 import { useClasses } from "@/features/classes/useClasses";
 import { SUBJECTS, newClassId, type ClassInfo } from "@/features/classes/classes";
 import { AddClassForm } from "@/features/classes/components/AddClassForm";
 import { loadClassVisuals, removeClassVisuals } from "@/features/visuals/visualsStorage";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -105,16 +107,13 @@ export default function Dashboard() {
     <div className="modern min-h-svh">
       <header className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b bg-card/70 px-4 py-2 backdrop-blur">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
-            <Mic className="size-4" aria-hidden="true" />
-          </span>
-          <p className="m-0 text-[1.5625rem] leading-none font-bold tracking-[-0.025em]">Lecture Transcription</p>
+          <TangentLogo />
+          <p className="m-0 text-[2rem] leading-none">
+            <Wordmark />
+          </p>
         </div>
         <div className="flex items-center gap-1.5">
-          <Link to="/" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            <LogOut aria-hidden="true" />
-            Sign out
-          </Link>
+          <SignOutButton />
         </div>
       </header>
 

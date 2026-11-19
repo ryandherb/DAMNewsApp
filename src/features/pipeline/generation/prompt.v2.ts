@@ -12,14 +12,16 @@ const FILL_RULES: { [K in TemplateId]: string } = {
 - spokenForm: the formula in words, as the lecturer said it.`,
   "math.graph": `- curves: 1 to 4 curves. Each expression is a function of x using only: ${EXPRESSION_GRAMMAR}. Write "y = x^2" as expression "x^2". The label is how a student would name the curve (e.g. "y = x²").
 - xAxis / yAxis: label plus min < max, framed so the curve's key features (vertex, intercepts, crossings) are visible.
-- points: only points the lecturer named (vertex, intercepts, a labelled point), each with a short label.`,
+- points: only points the lecturer named (vertex, intercepts, a labelled point), each with a short label; at most 20.`,
   "econ.graph": `- xAxis / yAxis: usually "Quantity" and "Price", min < max, e.g. 0 to 10 when the lecturer gives no numbers.
 - curves: each a role (demand, supply, cost, revenue, other) and 2+ points; straight lines need only their two end points. Demand slopes down, supply slopes up. Label them D, S, MC, ATC, etc.; label a shifted curve D2 / S2 and its original D1 / S1.
 - shifts: { from, to } for each shift the lecturer describes; both must be curve labels in this payload.
 - markers: named points such as equilibrium (E1, E2).
+- Size limits: at most 6 curves, 50 points per curve, 4 shifts and 10 markers; labels under 80 characters.
 Use schematic numbers when the lecturer describes shapes without numbers, but never invent a specific figure (a price, a quantity) and present it as something they said.`,
   "history.timeline": `- events: each event the lecturer named, with label (what happened), dateLabel (as said: "1914", "June 1914", "c. 500 BCE") and sortKey (year as a number; negative for BCE; add month/12 when a month is given, e.g. June 1914 → 1914.5).
-- Only events the lecturer mentioned. Don't add events from your own knowledge.`,
+- Only events the lecturer mentioned. Don't add events from your own knowledge.
+- At most 30 events.`,
 };
 
 export function buildSystemPrompt(templateId: TemplateId): string {
