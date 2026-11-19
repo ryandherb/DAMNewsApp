@@ -53,10 +53,24 @@ describe("createModelGenerationAgent", () => {
     };
     await agent.generate({ decision, context, existing, repair: { issues: ["events: duplicate event"] } }, live());
     const user = calls[0]?.user ?? "";
-    expect(user).toContain("<transcript>\nthen in 1917 the United States entered the war\n</transcript>");
+    expect(user).toContain("<transcript>\n<latest>then in 1917 the United States entered the war</latest>\n</transcript>");
     expect(user).toContain("Armistice-unique-marker");
     expect(user).toContain("events: duplicate event");
     expect(calls[0]?.system).toContain("history.timeline");
+  });
+
+  it("marks the newest line as <latest> and keeps earlier lines separate", async () => {
+    const { model, calls } = fakeModel(() => ({ status: "ok", payload }));
+    const agent = createModelGenerationAgent({ model, label: "fake" });
+    const twoLines: InformationContext = {
+      ...context,
+      segments: [
+        { text: "the integral of 5x", startMs: 0, endMs: 2000 },
+        { text: "5 + 4", startMs: 9000, endMs: 10000 },
+      ],
+    };
+    await agent.generate({ decision, context: twoLines }, live());
+    expect(calls[0]?.user).toContain("<transcript>\n<earlier>\nthe integral of 5x\n</earlier>\n<latest>5 + 4</latest>\n</transcript>");
   });
 
   it("leaves out the existing payload and repair section on a plain create", async () => {
@@ -135,6 +149,11 @@ describe("responseSchemaFor", () => {
     expect(text).not.toContain("$schema");
     expect(text).not.toContain("additionalProperties");
     expect(text).not.toContain('"default"');
+    // Bounds make Gemini reject the schema outright (HTTP 400, "too many states for
+    // serving"); zod enforces them after the reply instead.
+    for (const bound of ["minimum", "maximum", "minItems", "maxItems", "minLength", "maxLength"]) {
+      expect(text).not.toContain(`"${bound}"`);
+    }
     expect(schema).toMatchObject({ type: "object", required: ["status"], properties: { status: { enum: ["ok", "insufficient"] } } });
     expect(schema.properties).toHaveProperty("payload.type", "object");
   });

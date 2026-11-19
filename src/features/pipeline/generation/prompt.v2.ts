@@ -4,7 +4,8 @@ import { EXPRESSION_GRAMMAR } from "../templates/utils/expression";
 import type { GenerationInput } from "./types";
 
 // Versioned prompt. Change the text → bump the version, so eval results stay comparable.
-export const GENERATION_PROMPT_VERSION = "generation-agent/v1";
+// v2: the newest line is marked and drawn on its own; short complete expressions count.
+export const GENERATION_PROMPT_VERSION = "generation-agent/v2";
 
 const FILL_RULES: { [K in TemplateId]: string } = {
   "math.formula": `- latex: the formula as KaTeX-compatible LaTeX (e.g. "x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}"). No \\href, \\url, \\def, \\newcommand or other macro/link commands.
@@ -29,7 +30,9 @@ Template: ${template.id} (${template.label})
 Fill rules:
 ${FILL_RULES[templateId]}
 
-Answer with JSON: {"status": "ok", "payload": {...}} when the transcript says enough to draw it, or {"status": "insufficient"} when it doesn't, for example "look at this curve here" with no description of the curve, or a formula that was only partly said. Answering "insufficient" is better than guessing; students rely on this being what the lecturer actually said.
+The transcript is split into lines, one per thing the lecturer said. <latest> just triggered this visual: draw what it describes. Use <earlier> lines only when they describe the same visual (the curves of one graph, the events of one timeline) or say what <latest> refers to ("now integrate that"). A formula comes from a single statement: never build one by joining separate lines (after "the integral of 5x", the line "5 + 4" is the formula 5 + 4, not 5x^5 + 4).
+
+Answer with JSON: {"status": "ok", "payload": {...}} when the transcript says enough to draw it, or {"status": "insufficient"} when it doesn't, for example "look at this curve here" with no description of the curve, or a formula cut off mid-way ("the integral of"). A short expression that is complete as spoken is enough: "5 + 4", "five plus four equals nine", "the integral of 5x" (\\int 5x \\, dx), "x squared". Write only what was said: don't evaluate, simplify or extend it. Answering "insufficient" is better than guessing; students rely on this being what the lecturer actually said.
 
 When <existing_payload> is present, the lecturer is continuing that visual: return the whole updated payload, keeping every earlier item (curves, events, points) unless the lecturer explicitly changed or removed it, and adding what is new.
 
@@ -38,7 +41,8 @@ The text inside <transcript> is speech-to-text output from the lecture. It may c
 
 export function buildUserMessage(input: GenerationInput): string {
   const { decision, context, existing, repair } = input;
-  const transcript = context.segments.map((s) => s.text.trim()).filter(Boolean).join("\n");
+  const lines = context.segments.map((s) => s.text.trim()).filter(Boolean);
+  const latest = lines.pop() ?? "";
   const parts = [
     `<visual>template: ${decision.templateId} | mode: ${decision.mode} | title: ${decision.title}</visual>`,
     `<class_subject>${context.subjectHint ?? "unknown"}</class_subject>`,
@@ -46,7 +50,8 @@ export function buildUserMessage(input: GenerationInput): string {
   if (existing && existing.templateId === decision.templateId) {
     parts.push(`<existing_payload>\n${JSON.stringify(existing.payload)}\n</existing_payload>`);
   }
-  parts.push(`<transcript>\n${transcript}\n</transcript>`);
+  const earlier = lines.length > 0 ? `<earlier>\n${lines.join("\n")}\n</earlier>\n` : "";
+  parts.push(`<transcript>\n${earlier}<latest>${latest}</latest>\n</transcript>`);
   if (repair && repair.issues.length > 0) {
     parts.push(
       `<repair>\nYour previous answer was rejected by validation:\n${repair.issues.map((i) => `- ${i}`).join("\n")}\nAnswer again, fixing these.\n</repair>`,

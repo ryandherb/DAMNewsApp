@@ -72,6 +72,7 @@ npm run demo:detection -- demo/lecture-demo.txt --speed 0
 |---|---|---|
 | `GEMINI_API_KEY` | Detection and Generation agents | `src/detection/.env` (copy `src/detection/.env.example`) or the server environment |
 | `GENERATION_MODEL` | Generation Agent (optional model override) | server environment |
+| `GENERATION_TIMEOUT_MS` | Generation Agent (optional per-call timeout, default 10000) | server environment |
 | `ANTHROPIC_API_KEY` | Information Agent | server environment |
 
 Keys live in environment variables only, never in code.
@@ -97,7 +98,7 @@ Keys live in environment variables only, never in code.
 | **Detection Agent** | Watches a rolling window of the transcript and decides *when* a visual should appear. A regex prefilter skips small talk cheaply, and a classifier makes the call. | Gemini (`gemini-3.5-flash-lite`) with an offline rules classifier as the fallback. `src/detection/` |
 | **Information Agent** | Picks the subject, the template, static or dynamic, and whether to create a new visual or update one already shown. | Claude with an offline heuristic fallback. `src/features/pipeline/information/` |
 | **Templates** | The catalog the Information Agent chooses from: math formulas (LaTeX), math graphs, econ graphs and history timelines. | zod payload schemas plus `validateTemplatePayload`. `src/features/pipeline/templates/` |
-| **Generation Agent** | Fits the lecture content into the chosen template, or answers "insufficient" when the transcript doesn't say enough. For an update it returns the whole revised visual. | Gemini (2.5 s timeout), with a labeled demo placeholder when no key is set. `src/features/pipeline/generation/` |
+| **Generation Agent** | Fits the lecture content into the chosen template, or answers "insufficient" when the transcript doesn't say enough. For an update it returns the whole revised visual. | Gemini (10 s timeout, `GENERATION_TIMEOUT_MS` to change), with a labeled demo placeholder when no key is set. `src/features/pipeline/generation/` |
 | **Pipeline server** | One WebSocket per session: transcript in, validated visuals out. | `server/`, protocol in `src/features/protocol/` |
 
 **Protocol.** The page opens one WebSocket at `/ws` on its own origin. It sends `session.start` and `transcript.segment`, and receives `session.status`, `visual.upsert` and `visual.retract`. Every server event carries an increasing `seq`. After a dropped connection the page reconnects with the last `seq` it applied, and the server replays what it missed. The client never sees intermediate agent decisions, only finished, validated visuals. To watch the traffic, open DevTools → Network → WS → `ws`.
