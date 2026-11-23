@@ -1,6 +1,6 @@
 import type { DetectionSignal } from "../../../detection";
 import { SubjectSchema } from "../templates/schema";
-import type { CurrentVisualSummary, InformationContext } from "./types";
+import type { CurrentVisualSummary, InformationContext, TranscriptSegment } from "./types";
 
 /**
  * The fields of the Detection Agent's `DetectionSignal` (`src/detection/contracts.ts`)
@@ -23,10 +23,22 @@ export function informationContextFromDetection(
   trigger: DetectionTrigger,
   currentVisuals: CurrentVisualSummary[],
   nowMs: number,
+  /**
+   * The separate transcript segments the caller received, oldest first. Detection's
+   * `windowText` joins its window with spaces, which runs separate statements
+   * together ("the integral of 5x" + "5 + 4" reads as "5x 5 + 4"), and hides which
+   * one is newest. When given, the segments inside the window's time span are used
+   * instead; `windowText` is the fallback.
+   */
+  transcript: readonly TranscriptSegment[] = [],
 ): InformationContext {
   const subject = SubjectSchema.safeParse(trigger.subject);
+  const inWindow = transcript.filter((s) => s.startMs >= trigger.startMs && s.endMs <= trigger.endMs);
   return {
-    segments: [{ text: trigger.windowText, startMs: trigger.startMs, endMs: trigger.endMs }],
+    segments:
+      inWindow.length > 0
+        ? inWindow.map(({ text, startMs, endMs }) => ({ text, startMs, endMs }))
+        : [{ text: trigger.windowText, startMs: trigger.startMs, endMs: trigger.endMs }],
     currentVisuals,
     ...(subject.success ? { subjectHint: subject.data } : {}),
     nowMs,

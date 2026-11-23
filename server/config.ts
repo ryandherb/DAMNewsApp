@@ -32,6 +32,11 @@ const EnvSchema = z.object({
   SUPABASE_SECRET_KEY: optionalString,
   /** Older name for the same key, still accepted. */
   SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  /** Per-call Generation Agent timeout in ms, 1000–60000. Defaults to 10 000. */
+  GENERATION_TIMEOUT_MS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(1000).max(60_000).optional(),
+  ),
 });
 
 export type ServerConfig = z.infer<typeof EnvSchema>;

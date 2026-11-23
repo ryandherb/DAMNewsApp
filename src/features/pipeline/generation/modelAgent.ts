@@ -2,7 +2,7 @@ import { z } from "zod";
 import { err, ok, type Result } from "../result";
 import { getTemplate } from "../templates/catalog";
 import type { TemplateId } from "../templates/schema";
-import { buildSystemPrompt, buildUserMessage } from "./prompt.v1";
+import { buildSystemPrompt, buildUserMessage } from "./prompt.v2";
 import type { GenerationAgent, GenerationError } from "./types";
 
 // Model-backed Generation Agent. Provider-agnostic: the transport (Gemini today) sits
@@ -14,6 +14,12 @@ import type { GenerationAgent, GenerationError } from "./types";
 
 /** JSON Schema (a subset Gemini's structured output accepts) for the model's reply. */
 export type JsonSchema = Record<string, unknown>;
+
+/**
+ * Per call. Generous because a timeout means no visual at all, and flash-lite
+ * models take 10 s+ under load. Override with GENERATION_TIMEOUT_MS on the server.
+ */
+export const DEFAULT_GENERATION_TIMEOUT_MS = 10_000;
 
 /**
  * Provider seam. Returns the model's parsed JSON as `unknown`. Throw on transport
@@ -39,8 +45,6 @@ export interface ModelGenerationAgentOptions {
   /** Per call. Filling coordinates takes longer than classifying; logged per stage. */
   timeoutMs?: number;
 }
-
-export const DEFAULT_GENERATION_TIMEOUT_MS = 8000;
 
 /** What the model must answer: the payload, or an explicit "not enough to draw". */
 const EnvelopeSchema = z.discriminatedUnion("status", [
@@ -114,10 +118,12 @@ export function responseSchemaFor(templateId: TemplateId): JsonSchema {
   return schema;
 }
 
-// Keywords sent to Gemini's responseJsonSchema. Length bounds (string and array) and
-// defaults are dropped: nested array limits make Gemini reject econ.graph with "too many
-// states". zod enforces every bound afterwards in validateTemplatePayload.
-const KEPT_KEYWORDS = new Set(["type", "properties", "required", "items", "enum", "minimum", "maximum", "description", "anyOf"]);
+// Keywords sent to Gemini's responseJsonSchema. Every bound (string length, array
+// size, numeric min/max) is dropped: Gemini compiles bounds into its decoder, and
+// enough of them make it reject the whole schema (HTTP 400, "too many states for
+// serving"; econ.graph hit this). zod enforces all of them afterwards in
+// validateTemplatePayload, so nothing out of range reaches the Front End.
+const KEPT_KEYWORDS = new Set(["type", "properties", "required", "items", "enum", "description", "anyOf"]);
 
 /** Strips a JSON Schema down to the subset Gemini's structured output accepts. */
 export function toGeminiSchema(schema: unknown): JsonSchema {

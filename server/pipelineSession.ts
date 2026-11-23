@@ -13,7 +13,7 @@ import { createDetectionAgent } from "../src/detection/agent";
 import type { Classifier } from "../src/detection/classifier";
 import type { DetectionSignal } from "../src/detection/contracts";
 import { informationContextFromDetection } from "../src/features/pipeline/information/fromDetection";
-import type { CurrentVisualSummary, InformationAgent } from "../src/features/pipeline/information/types";
+import type { CurrentVisualSummary, InformationAgent, TranscriptSegment } from "../src/features/pipeline/information/types";
 import type { GenerationAgent } from "../src/features/pipeline/generation";
 import { validateTemplatePayload } from "../src/features/pipeline/templates/validate";
 import type {
@@ -23,6 +23,9 @@ import type {
   TranscriptSegmentMessage,
   UnsequencedServerEvent,
 } from "../src/features/protocol";
+
+/** Segments kept for context. Detection's window is 4; a few spare cover revisions. */
+const RECENT_SEGMENTS = 8;
 
 export interface PipelineDeps {
   classifier: Classifier;
@@ -95,6 +98,9 @@ export function createPipelineSession(
   const visuals = new Map<string, StoredVisual>();
   const buffer: ServerEvent[] = [];
   const seenSegments = new Set<string>();
+  // The last few segments as received, so the later stages see separate lines instead
+  // of Detection's space-joined window. Bounded; ephemeral, never logged.
+  const recentSegments: TranscriptSegment[] = [];
   let seq = 0;
   let send: SendEvent | null = null;
   let detachedAt: number | null = clock();
@@ -171,7 +177,7 @@ export function createPipelineSession(
     const outcome = (fields: Record<string, unknown>, msg: string) =>
       log.info({ signalId: signal.id, ms: clock() - started, ...fields }, msg);
 
-    const context = informationContextFromDetection(signal, summaries(), signal.endMs);
+    const context = informationContextFromDetection(signal, summaries(), signal.endMs, recentSegments);
     const decision = await deps.information.classify(context, abort.signal);
     if (!decision.ok) return outcome({ stage: "information", result: decision.error.kind }, "no visual");
     const { templateId, target } = decision.value;
@@ -244,6 +250,8 @@ export function createPipelineSession(
       if (seenSegments.has(segment.id)) return;
       seenSegments.add(segment.id);
       lastSegmentEndMs = Math.max(lastSegmentEndMs, segment.endMs);
+      recentSegments.push({ text: segment.text, startMs: segment.startMs, endMs: segment.endMs });
+      if (recentSegments.length > RECENT_SEGMENTS) recentSegments.splice(0, recentSegments.length - RECENT_SEGMENTS);
       const chunk = { sessionId: id, text: segment.text, startMs: segment.startMs, endMs: segment.endMs, isFinal: true };
       pushChain = pushChain.then(() => detection.push(chunk));
     },

@@ -90,6 +90,22 @@ describe("informationContextFromDetection", () => {
     });
   });
 
+  it("uses the caller's separate segments inside the window, falling back to windowText", () => {
+    const window = { windowText: "the integral of 5x 5 + 4", startMs: 1000, endMs: 10_000, subject: "math" as const };
+    const transcript = [
+      { text: "before the window", startMs: 0, endMs: 900 },
+      { text: "the integral of 5x", startMs: 1000, endMs: 3000 },
+      { text: "5 + 4", startMs: 9000, endMs: 10_000 },
+    ];
+    expect(informationContextFromDetection(window, [], 10_000, transcript).segments.map((s) => s.text)).toEqual([
+      "the integral of 5x",
+      "5 + 4",
+    ]);
+    expect(informationContextFromDetection(window, [], 10_000, []).segments).toEqual([
+      { text: "the integral of 5x 5 + 4", startMs: 1000, endMs: 10_000 },
+    ]);
+  });
+
   it("drops Detection's \"other\" subject instead of guessing", () => {
     const ctx = informationContextFromDetection({ ...trigger, subject: "other" }, [], 30);
     expect("subjectHint" in ctx).toBe(false);

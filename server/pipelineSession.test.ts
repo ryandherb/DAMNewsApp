@@ -112,6 +112,27 @@ describe("createPipelineSession", () => {
     expect(events.filter((e) => e.type === "visual.upsert")).toEqual([]);
   });
 
+  it("hands the later stages the transcript as separate lines, not Detection's joined window", async () => {
+    const seen: string[][] = [];
+    const information: InformationAgent = {
+      async classify(ctx) {
+        seen.push(ctx.segments.map((s) => s.text));
+        return err({ kind: "no-template" });
+      },
+    };
+    const { deps } = offlineDeps({ information });
+    const session = createPipelineSession("s1", deps);
+    for (const segment of econSegments()) session.addSegment(segment);
+    await session.idle();
+    session.close();
+
+    expect(seen.length).toBeGreaterThan(0);
+    for (const lines of seen) {
+      expect(lines.length).toBeGreaterThan(1);
+      expect(ECON_LINES.slice(0, lines.length)).toEqual(lines);
+    }
+  });
+
   it("hands the current content to the Generation Agent when updating a visual", async () => {
     // Information says create first, then update whatever is on screen.
     const information: InformationAgent = {
