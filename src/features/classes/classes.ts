@@ -12,7 +12,7 @@ export const SUBJECTS = {
 
 export type Subject = keyof typeof SUBJECTS;
 
-const ClassInfoSchema = z.object({
+export const ClassInfoSchema = z.object({
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(200),
   subject: z.enum(["math", "econ", "history", "other"]),

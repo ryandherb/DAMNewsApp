@@ -17,6 +17,8 @@ import {
 import { createRateLimiter } from "./rateLimit";
 import type { SessionRegistry } from "./sessions";
 import type { PipelineSession } from "./pipelineSession";
+import type { LectureStore } from "./lectureStore";
+import { createLectureRecorder, NOT_SAVING_DETAIL } from "./lectureRecorder";
 
 export interface LiveSocketOptions {
   registry: SessionRegistry;
@@ -29,6 +31,8 @@ export interface LiveSocketOptions {
   messagesPer10s?: number;
   /** Ping interval; a client that misses one pong is dropped. Default 30 s. */
   heartbeatMs?: number;
+  /** Where lectures are saved. Absent when the server has no database keys. */
+  store?: LectureStore | null;
 }
 
 export interface LiveSocket {
@@ -92,6 +96,7 @@ export function attachLiveSocket(server: Server, options: LiveSocketOptions): Li
           session = entry.session;
           session.attach(send, message.resumeFromSeq, !entry.created);
           log.info({ sessionId: session.id, resumed: !entry.created }, "session attached");
+          startRecording(session, message.token, message.classId);
           return;
         }
         case "transcript.segment":
@@ -119,6 +124,30 @@ export function attachLiveSocket(server: Server, options: LiveSocketOptions): Li
       log.info("socket closed");
     });
     ws.on("error", (error) => log.warn({ err: { name: error.name, message: error.message } }, "socket error"));
+  }
+
+  /**
+   * Saves the lecture when the server has a database and the client sent a login and
+   * a class. Only the first connection to a session sets this up; a reconnect reuses it.
+   */
+  function startRecording(session: PipelineSession, token: string | undefined, classId: string | undefined): void {
+    const store = options.store;
+    if (!store) return;
+    if (!token || !classId) {
+      session.announce({ saving: false, detail: "Not saving: sign in and open a class to save lectures." });
+      return;
+    }
+    // Claim the session first, so a reconnect doesn't start a second recorder.
+    let recorder: ReturnType<typeof createLectureRecorder> | null = null;
+    const claimed = session.observe({
+      onVisual: (visual) => recorder?.onVisual(visual),
+      onClose: (lectureMs) => recorder?.close(lectureMs),
+    });
+    if (!claimed) return;
+    recorder = createLectureRecorder({ store, logger, sessionId: session.id, token, classId });
+    void recorder.ready.then((state) =>
+      session.announce(state.saving ? { saving: true } : { saving: false, detail: NOT_SAVING_DETAIL[state.reason] }),
+    );
   }
 
   const heartbeat = setInterval(() => {

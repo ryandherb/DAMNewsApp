@@ -65,8 +65,9 @@ currently the browser's Web Speech API, so the client sends final transcript
 segments, not audio. The `Generation Agent` (`src/features/pipeline/generation/`)
 fills templates with Gemini when `GEMINI_API_KEY` is set, and falls back to a labelled
 demo placeholder without it. Lecture notes aren't generated yet (that needs a protocol
-field), and graph/timeline rendering doesn't exist yet. The server isn't connected to the `Database` yet (no auth check
-at `session.start`, no persistence). How the stages connect:
+field), and graph/timeline rendering doesn't exist yet. With `SUPABASE_URL` and `SUPABASE_SECRET_KEY` set, the server verifies the
+student's token at `session.start` and saves each lecture and its visuals to their
+class; the browser manages classes and favorites ([docs/saving-lectures.md](docs/saving-lectures.md)). How the stages connect:
 [docs/pipeline-handoff.md](docs/pipeline-handoff.md).
 
 ### Contracts
@@ -121,6 +122,7 @@ Current features:
 - `features/visuals/`: prototype visual stage. `visualsState.ts` (reducer + selectors), `sampleVisuals.ts`, and `components/` (`VisualStage`, `VisualFigure`).
 - `features/pipeline/`: server-side pipeline, pure TS. `templates/` (catalog, zod payload schemas, `validateTemplatePayload`) and `information/` (Information Agent: heuristic, model, and `informationContextFromDetection`). `anthropicModel.ts` is server-only.
 - `features/protocol/`: the WebSocket message schemas (zod) shared by client and server.
+- `features/saved/`: which data source the app uses (`DataProvider`, `useData`): this device's storage by default, or the signed-in student's account (`createDatabaseData`). See [docs/saving-lectures.md](docs/saving-lectures.md).
 - `features/live/`: the client end of the socket. `liveConnection.ts` (reconnect, queue, `seq` resume) and `useLiveSession.ts`, the only code that touches the socket.
 - `server/` (top level, never imported by client code): the Node pipeline server. One `PipelineSession` per lecture, `liveSocket.ts` for `/ws`, `staticFiles.ts` serves `dist/` in production. Import Detection modules directly, not from `src/detection/index.ts`, because that also exports React components.
 - `src/detection/` (outside `features/`, kept as merged): the Detection Agent. Import from its `index.ts`; server-only LLM code isn't exported there.

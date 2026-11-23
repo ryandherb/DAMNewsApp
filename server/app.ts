@@ -8,6 +8,7 @@ import { attachLiveSocket } from "./liveSocket";
 import type { PipelineDeps } from "./pipelineSession";
 import { createSessionRegistry, type SessionRegistryOptions } from "./sessions";
 import { createStaticHandler, SECURITY_HEADERS } from "./staticFiles";
+import type { LectureStore } from "./lectureStore";
 
 export interface App {
   server: Server;
@@ -20,6 +21,7 @@ export function createApp(
   deps: PipelineDeps,
   logger: Logger,
   registryOptions?: SessionRegistryOptions,
+  store: LectureStore | null = null,
 ): App {
   const registry = createSessionRegistry(deps, logger, registryOptions);
   const serveStatic = createStaticHandler(config.STATIC_DIR);
@@ -39,6 +41,7 @@ export function createApp(
     logger,
     allowedOrigins: config.ALLOWED_ORIGINS,
     trustProxy: config.TRUST_PROXY,
+    store,
   });
 
   return {
